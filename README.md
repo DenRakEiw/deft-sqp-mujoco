@@ -55,6 +55,12 @@ We prove (**Proposition 1**) that a **causal desaturation projection** (`src/des
 
 ---
 
+## Related Upstream Engine Contribution
+
+While investigating the actuator force-limit discontinuity in MuJoCo 3.10.0, we noted that `mjd_transitionFD` (`src/engine/engine_derivative_fd.c`) checks finite-difference control perturbations only against `actuator_ctrlrange`, without intersecting effective stateless `actuator_forcerange` saturation bounds or honoring `mjDSBL_CLAMPCTRL`. When `forcerange` saturates strictly inside `ctrlrange`, this halves boundary finite-difference derivatives under `flg_centered=1` and produces spurious `O(1/eps)` spikes near `forcerange` for velocity-damped actuators under `implicit` / `implicitfast` and `discrete` integration. We submitted a C patch and unit tests upstream: [**`google-deepmind/mujoco#4240`**](https://github.com/google-deepmind/mujoco/pull/4240) *(open pull request)*.
+
+---
+
 ## Repository Structure
 
 ```text
