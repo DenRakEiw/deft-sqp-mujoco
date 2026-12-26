@@ -1,8 +1,14 @@
 # Do Contact Cliffs Break Local Trajectory Optimisation?
 ### Non-Smoothness Anatomy, Exact Desaturation, and Event-Feasible SQP in MuJoCo
 
+[![DOI](https://img.shields.io/badge/DOI-10.6084%2Fm9.figshare.35495011-blue)](https://doi.org/10.6084/m9.figshare.35495011)
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF-red)](paper/main_preprint.pdf)
+[![YouTube Showreel](https://img.shields.io/badge/YouTube-1080p_Showreel-FF0000?logo=youtube)](https://www.youtube.com/watch?v=QcB-DmFSXFo)
+[![License: Apache-2.0](https://img.shields.io/badge/Code_%26_Weights-Apache_2.0-green)](LICENSE)
+[![License: CC BY 4.0](https://img.shields.io/badge/Paper_%26_Media-CC_BY_4.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
+
 **Author:** Dennis Peter Schöneberg ([`@DenRakEiw`](https://huggingface.co/DenRakEiw))  
-**Paper (PDF):** [`paper/main_preprint.pdf`](paper/main_preprint.pdf) · **YouTube Showreel:** [**Watch in 1080p on YouTube**](https://www.youtube.com/watch?v=QcB-DmFSXFo) · **MP4 File:** [`showreel/deft_sqp_showcase.mp4`](showreel/deft_sqp_showcase.mp4) · **Code & Weights License:** `Apache-2.0` · **Paper & Media License:** `CC-BY-4.0`
+**DOI:** [`10.6084/m9.figshare.35495011`](https://doi.org/10.6084/m9.figshare.35495011) · **Paper (PDF):** [`paper/main_preprint.pdf`](paper/main_preprint.pdf) · **YouTube Showreel:** [**Watch in 1080p on YouTube**](https://www.youtube.com/watch?v=QcB-DmFSXFo) · **MP4 File:** [`showreel/deft_sqp_showcase.mp4`](showreel/deft_sqp_showcase.mp4)
 
 [![Watch the 1080p Split-Screen Telemetry Showreel on YouTube](figures/youtube_preview.png)](https://www.youtube.com/watch?v=QcB-DmFSXFo)
 *Click above to watch the 49-second 1080p split-screen slow-motion & live telemetry showcase on YouTube (Microduck Sprint & Roller, 29-DOF Unitree G1 Humanoid, 11-DOF Faive Hand P0, and 20-DOF Shadow Hand).*
@@ -108,8 +114,9 @@ python scripts/verify_robots.py
   author  = {Sch{\"o}neberg, Dennis Peter},
   title   = {Do Contact Cliffs Break Local Trajectory Optimisation? Non-Smoothness Anatomy, Exact Desaturation, and Event-Feasible {SQP} in {MuJoCo}},
   year    = {2026},
-  note    = {Preprint},
-  url     = {https://github.com/DenRakEiw/deft-sqp-mujoco}
+  doi     = {10.6084/m9.figshare.35495011},
+  url     = {https://doi.org/10.6084/m9.figshare.35495011},
+  note    = {Preprint. Code and data: https://github.com/DenRakEiw/deft-sqp-mujoco}
 }
 ```
 
