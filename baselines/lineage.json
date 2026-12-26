@@ -1,0 +1,261 @@
+{
+ "sprint-2m": [
+  {
+   "run": "2026-10-19_20-04-47_ns1",
+   "checkpoint": "2175",
+   "pt_sha256": "a93d7e7adf82b5f11976edd59374401ebbbbc14f9c2b51973948d4197091f058",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 1,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-19T18:04:53Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-17_12-13-30_exodus1-c",
+   "checkpoint": "1800",
+   "pt_sha256": "8c6a9e6d46981d0f3a7ff62ba842c9f67887e1805cfd6c0201c36ee5d7e2b8d1",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 2,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-17T10:13:39Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-17_10-22-54_exodus1",
+   "checkpoint": "1475",
+   "pt_sha256": "8b5e5bc9dfce8f508a3e85ed3f7fb300a8d90d4aa1df252c2f61dba0ce5d3d1a",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 1,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-17T08:23:03Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-17_01-38-16_genesis11",
+   "checkpoint": "900",
+   "pt_sha256": "9d3b12b7fe93bc6e351fe6e94c94c0ec3f9ebf1d0fbea1110e0ba07bb86b144d",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 11,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-16T23:38:22Z",
+   "resume": "false"
+  }
+ ],
+ "hill-climb-1m5": [
+  {
+   "run": "2026-10-18_21-20-31_hrace1",
+   "checkpoint": "2800",
+   "pt_sha256": "74c2c9f7ff0eb7fb0cfd71aaecd96533596e647c62517c77aa327d456ff88ba8",
+   "task": "Mjlab-HillClimb1m5-MicroDuck",
+   "seed": 1,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-18T19:20:44Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-16_22-59-38_fade-hill3",
+   "checkpoint": "2750",
+   "pt_sha256": "80f010bbe1b59ecfe38766dcd855d8ce787146247c2382bee544029b8feba952",
+   "task": "Mjlab-HillClimb1m5-MicroDuck",
+   "seed": 3,
+   "commit": "d6a27c4d1",
+   "dirty": false,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-16T20:59:51Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-13_19-02-23_deepthought",
+   "checkpoint": "2150",
+   "pt_sha256": "8ddb7c334023e0fb1ad459b632e71c9bd20fa7cbb5505dca1bd3654c165a1fd7",
+   "task": "Mjlab-HillClimb1m5-MicroDuck",
+   "seed": 1,
+   "commit": "6dbb83eab",
+   "dirty": false,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-13T17:02:32Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-13_18-29-23_heartofgold",
+   "checkpoint": "2150",
+   "pt_sha256": "979f3b1ae8f56d5cbf613e8c7d98240e4688fd374849b86788f637bf85b4828c",
+   "task": "Mjlab-HillClimb1m5-MicroDuck",
+   "seed": 1,
+   "commit": "6aeaf2e96",
+   "dirty": false,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-13T16:29:31Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-13_14-06-56_c3po",
+   "checkpoint": "1899",
+   "pt_sha256": "b047261c83f5afc56146bb98a2cb0d16391e5b3dd4fa91f07be15af24844e7a6",
+   "task": "Mjlab-HillClimb1m5-MicroDuck",
+   "seed": 1,
+   "commit": "9e9574230",
+   "dirty": false,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-13T12:07:18Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-13_12-01-59_maul",
+   "checkpoint": "1400",
+   "pt_sha256": "4999373d8c8eb5a8a14cf5a3d85abce7b630752aa739dea87b293e13da5ef069",
+   "task": "Mjlab-HillClimb1m5-MicroDuck",
+   "seed": 1,
+   "commit": "f7675c901",
+   "dirty": false,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-13T10:02:20Z",
+   "resume": "false"
+  }
+ ],
+ "sock-heist-6m": [
+  {
+   "run": "2026-11-06_11-05-41_hr2b-brake",
+   "checkpoint": "1550",
+   "pt_sha256": "76ec7ed665e7a20f9fdf96c41188aa8cb58741746cafb91bbe74d3a375e6dfa3",
+   "task": "Mjlab-SockHeist6m-MicroDuck",
+   "seed": 1,
+   "commit": "97e2b1fe2",
+   "dirty": false,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 1efd853be",
+   "started": "2026-11-06T10:05:47Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-11-06_07-29-02_hr2-ns1",
+   "checkpoint": "1200",
+   "pt_sha256": "3afdf63ad49940f286f74bce5604ab290ebcf7a2e95e2b9cea42fd436fc8a79d",
+   "task": "Mjlab-SockHeist6m-MicroDuck",
+   "seed": 1,
+   "commit": "97e2b1fe2",
+   "dirty": false,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 1efd853be",
+   "started": "2026-11-06T06:29:08Z",
+   "resume": "false",
+   "warm_start": {
+    "file": "/mnt/f/hf_duck/mdc-070/logs/bases/ns1_2175.pt",
+    "sha256": "a93d7e7adf82b5f11976edd59374401ebbbbc14f9c2b51973948d4197091f058"
+   }
+  },
+  {
+   "run": "2026-10-19_20-04-47_ns1",
+   "checkpoint": "2175",
+   "pt_sha256": "a93d7e7adf82b5f11976edd59374401ebbbbc14f9c2b51973948d4197091f058",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 1,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-19T18:04:53Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-17_12-13-30_exodus1-c",
+   "checkpoint": "1800",
+   "pt_sha256": "8c6a9e6d46981d0f3a7ff62ba842c9f67887e1805cfd6c0201c36ee5d7e2b8d1",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 2,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-17T10:13:39Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-17_10-22-54_exodus1",
+   "checkpoint": "1475",
+   "pt_sha256": "8b5e5bc9dfce8f508a3e85ed3f7fb300a8d90d4aa1df252c2f61dba0ce5d3d1a",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 1,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-17T08:23:03Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-17_01-38-16_genesis11",
+   "checkpoint": "900",
+   "pt_sha256": "9d3b12b7fe93bc6e351fe6e94c94c0ec3f9ebf1d0fbea1110e0ba07bb86b144d",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 11,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-16T23:38:22Z",
+   "resume": "false"
+  }
+ ],
+ "roller-sprint-2m (PPO parent of the ES line)": [
+  {
+   "run": "2026-10-17_12-13-30_exodus1-c",
+   "checkpoint": "1800",
+   "pt_sha256": "8c6a9e6d46981d0f3a7ff62ba842c9f67887e1805cfd6c0201c36ee5d7e2b8d1",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 2,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-17T10:13:39Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-17_10-22-54_exodus1",
+   "checkpoint": "1475",
+   "pt_sha256": "8b5e5bc9dfce8f508a3e85ed3f7fb300a8d90d4aa1df252c2f61dba0ce5d3d1a",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 1,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-17T08:23:03Z",
+   "resume": "true"
+  },
+  {
+   "run": "2026-10-17_01-38-16_genesis11",
+   "checkpoint": "900",
+   "pt_sha256": "9d3b12b7fe93bc6e351fe6e94c94c0ec3f9ebf1d0fbea1110e0ba07bb86b144d",
+   "task": "Mjlab-Sprint2m-MicroDuck",
+   "seed": 11,
+   "commit": "d6a27c4d1",
+   "dirty": true,
+   "repo": "https://github.com/pollen-robotics/microduck-challenges",
+   "base": "mjlab-microduck 0.1.0 @ 8d0dbc94c",
+   "started": "2026-10-16T23:38:22Z",
+   "resume": "false"
+  }
+ ]
+}

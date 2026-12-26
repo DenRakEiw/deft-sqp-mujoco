@@ -1,0 +1,7 @@
+method,seeds,success_rate,time_s,time_se,official_s,gain_start_pct,gain_start_se,gain_start_lo,gain_start_hi,minus_ms_sqp_ms,minus_ms_sqp_lo,minus_ms_sqp_hi,iterations,rollouts,active_columns_pct,saturated_pct,pelvis_minus_com_mm,pelvis_minus_com_se
+controller,2,1,1.11248,0.0191308,1.115,0,0,0,0,718.286,nan,nan,nan,nan,nan,2.04999,32.437,4.00753
+raw_cma,1,1,1.12257,nan,1.125,0.799424,nan,nan,nan,nan,nan,nan,1,4553,nan,1.78571,34.0394,nan
+raw_sa,1,1,1.03993,nan,1.04,8.10247,nan,nan,nan,nan,nan,nan,6,9007,nan,6.08029,104.007,nan
+fd_ilqr,1,1,0.525137,nan,0.53,53.594,nan,nan,nan,nan,nan,nan,19,11588,87.6157,42.7258,9.12338,nan
+desat_sa,2,1,1.03569,0.00127463,1.0375,6.87753,1.4868,5.39073,8.36433,659.346,nan,nan,7.5,8235.5,nan,2.9108,97.9689,2.99039
+ms_sqp,1,1,0.375067,nan,0.38,65.6957,nan,nan,nan,0,nan,nan,13,8909.88,85.7876,46.2447,8.16877,nan

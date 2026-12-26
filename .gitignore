@@ -1,0 +1,30 @@
+# Internal workspace & agent handoff files
+STATUS.md
+MUJOCO_LOG.TXT
+prompts/
+notes/
+logs/
+reviews/
+
+# Intermediate training checkpoints, TensorBoard logs & smoke tests
+data/raw/g1_ppo/
+data/raw/g1_ppo_try1_stands_still/
+data/raw/g1_invalid_no_speed_limit/
+data/raw/smoke*/
+data/manifest_sha256.json
+
+# Python / C build caches
+__pycache__/
+*.py[cod]
+*.so
+*.tmp
+
+# LaTeX build intermediates & double-blind submission copies (keep main_preprint.pdf)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/main.pdf
+paper/main_tmlr_anonymous.pdf
+paper/bib_evidence/

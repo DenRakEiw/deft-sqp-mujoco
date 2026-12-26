@@ -1,0 +1,46 @@
+system,timestep_ms,quantity,onsets,runs,median,lo,hi
+"Microduck, 4 tasks",5,force_below_N,259,106,36.4318,34.5601,38.1049
+"Microduck, 4 tasks",2.5,force_below_N,259,106,36.7157,34.5268,38.0901
+"Microduck, 4 tasks",1,force_below_N,259,106,36.6672,34.488,38.1638
+"Microduck, 4 tasks",0.5,force_below_N,259,106,36.5683,34.5381,38.3118
+"Microduck, 4 tasks",0.25,force_below_N,259,106,36.5658,34.5382,38.3255
+Unitree G1,5,force_below_N,2645,30,69.0903,64.578,74.1594
+Unitree G1,2.5,force_below_N,2645,30,69.0903,64.578,74.1594
+Unitree G1,1,force_below_N,2645,30,69.0903,64.578,74.1594
+Unitree G1,0.5,force_below_N,2645,30,69.0903,64.578,74.1594
+Unitree G1,0.25,force_below_N,2645,30,69.0903,64.578,74.1594
+MuJoCo humanoid,5,force_below_N,765,30,171.556,147.224,199.817
+MuJoCo humanoid,2.5,force_below_N,765,30,171.556,147.224,199.817
+MuJoCo humanoid,1,force_below_N,765,30,171.556,147.224,199.817
+MuJoCo humanoid,0.5,force_below_N,765,30,171.556,147.224,199.817
+MuJoCo humanoid,0.25,force_below_N,765,30,171.556,147.224,199.817
+"Microduck, 4 tasks",5,base_velocity_jump_m_s,259,106,0.305327,0.284627,0.322376
+"Microduck, 4 tasks",2.5,base_velocity_jump_m_s,259,106,0.153446,0.143366,0.161917
+"Microduck, 4 tasks",1,base_velocity_jump_m_s,259,106,0.061269,0.057327,0.0643187
+"Microduck, 4 tasks",0.5,base_velocity_jump_m_s,259,106,0.0305667,0.0286818,0.0321745
+"Microduck, 4 tasks",0.25,base_velocity_jump_m_s,259,106,0.0152682,0.0143452,0.0161104
+Unitree G1,5,base_velocity_jump_m_s,2645,30,0.0013371,0.00127826,0.00143231
+Unitree G1,2.5,base_velocity_jump_m_s,2645,30,0.000654379,0.000622036,0.000690896
+Unitree G1,1,base_velocity_jump_m_s,2645,30,0.000253424,0.000238991,0.000271377
+Unitree G1,0.5,base_velocity_jump_m_s,2645,30,0.000124246,0.000118702,0.000134331
+Unitree G1,0.25,base_velocity_jump_m_s,2645,30,6.15016e-05,5.87537e-05,6.68372e-05
+MuJoCo humanoid,5,base_velocity_jump_m_s,765,30,0.00702028,0.00588295,0.0086568
+MuJoCo humanoid,2.5,base_velocity_jump_m_s,765,30,0.00351014,0.00294147,0.0043284
+MuJoCo humanoid,1,base_velocity_jump_m_s,765,30,0.00140406,0.00117659,0.00173136
+MuJoCo humanoid,0.5,base_velocity_jump_m_s,765,30,0.000702028,0.000588295,0.00086568
+MuJoCo humanoid,0.25,base_velocity_jump_m_s,765,30,0.000351014,0.000294147,0.00043284
+"Microduck, 4 tasks",5,shift_100ms_mm,259,106,1.9762,1.69879,2.35393
+"Microduck, 4 tasks",2.5,shift_100ms_mm,259,106,0.882265,0.726493,1.04332
+"Microduck, 4 tasks",1,shift_100ms_mm,259,106,0.362084,0.293337,0.413432
+"Microduck, 4 tasks",0.5,shift_100ms_mm,259,106,0.185291,0.144754,0.208543
+"Microduck, 4 tasks",0.25,shift_100ms_mm,259,106,0.0881755,0.0769249,0.100383
+Unitree G1,5,shift_100ms_mm,2645,30,0.0314637,0.0274371,0.0371553
+Unitree G1,2.5,shift_100ms_mm,2645,30,0.0161829,0.014305,0.0194344
+Unitree G1,1,shift_100ms_mm,2645,30,0.00707104,0.00587466,0.00810617
+Unitree G1,0.5,shift_100ms_mm,2645,30,0.00398261,0.00321573,0.00462812
+Unitree G1,0.25,shift_100ms_mm,2645,30,0.00214683,0.00186403,0.00242678
+MuJoCo humanoid,5,shift_100ms_mm,765,30,0.124392,0.102736,0.150025
+MuJoCo humanoid,2.5,shift_100ms_mm,765,30,0.0652388,0.0532457,0.0843129
+MuJoCo humanoid,1,shift_100ms_mm,765,30,0.0273934,0.0229908,0.0363457
+MuJoCo humanoid,0.5,shift_100ms_mm,765,30,0.0174472,0.0143375,0.0235194
+MuJoCo humanoid,0.25,shift_100ms_mm,765,30,0.00952001,0.0076222,0.0114803

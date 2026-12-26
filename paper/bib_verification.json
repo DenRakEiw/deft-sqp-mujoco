@@ -1,0 +1,458 @@
+{
+ "entries": 30,
+ "failed": 0,
+ "rows": [
+  {
+   "key": "todorov2012mujoco",
+   "doi": "10.1109/IROS.2012.6386109",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "MuJoCo: A physics engine for model-based control",
+   "registry_years": [
+    2012
+   ],
+   "registry_first_author": "Todorov",
+   "source": "crossref:10.1109/IROS.2012.6386109"
+  },
+  {
+   "key": "todorov2014convex",
+   "doi": "10.1109/ICRA.2014.6907751",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Convex and analytically-invertible dynamics with contacts and constraints: Theory and implementation in MuJoCo",
+   "registry_years": [
+    2014
+   ],
+   "registry_first_author": "Todorov",
+   "source": "crossref:10.1109/ICRA.2014.6907751"
+  },
+  {
+   "key": "howell2022predictive",
+   "doi": null,
+   "arxiv": "2212.00541",
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Predictive Sampling: Real-time Behaviour Synthesis with MuJoCo",
+   "registry_years": [
+    2022
+   ],
+   "registry_first_author": "Howell",
+   "source": "arxiv:2212.00541"
+  },
+  {
+   "key": "suh2022differentiable",
+   "doi": null,
+   "arxiv": "2202.00817",
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Do Differentiable Simulators Give Better Policy Gradients?",
+   "registry_years": [
+    2022
+   ],
+   "registry_first_author": "Suh",
+   "source": "arxiv:2202.00817"
+  },
+  {
+   "key": "posa2014direct",
+   "doi": "10.1177/0278364913506757",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "A direct method for trajectory optimization of rigid bodies through contact",
+   "registry_years": [
+    2013,
+    2014
+   ],
+   "registry_first_author": "Posa",
+   "source": "crossref:10.1177/0278364913506757"
+  },
+  {
+   "key": "howell2019altro",
+   "doi": "10.1109/IROS40897.2019.8967788",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "ALTRO: A Fast Solver for Constrained Trajectory Optimization",
+   "registry_years": [
+    2019
+   ],
+   "registry_first_author": "Howell",
+   "source": "crossref:10.1109/IROS40897.2019.8967788"
+  },
+  {
+   "key": "hunt1975coefficient",
+   "doi": "10.1115/1.3423596",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Coefficient of Restitution Interpreted as Damping in Vibroimpact",
+   "registry_years": [
+    1975
+   ],
+   "registry_first_author": "Hunt",
+   "source": "crossref:10.1115/1.3423596"
+  },
+  {
+   "key": "marhefka1999compliant",
+   "doi": "10.1109/3468.798060",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "A compliant contact model with nonlinear damping for simulation of robotic systems",
+   "registry_years": [
+    1999
+   ],
+   "registry_first_author": "Marhefka",
+   "source": "crossref:10.1109/3468.798060"
+  },
+  {
+   "key": "gilardi2002literature",
+   "doi": "10.1016/S0094-114X(02)00045-9",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Literature survey of contact dynamics modelling",
+   "registry_years": [
+    2002
+   ],
+   "registry_first_author": "Gilardi",
+   "source": "crossref:10.1016/S0094-114X(02)00045-9"
+  },
+  {
+   "key": "tassa2014control",
+   "doi": "10.1109/ICRA.2014.6907001",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Control-limited differential dynamic programming",
+   "registry_years": [
+    2014
+   ],
+   "registry_first_author": "Tassa",
+   "source": "crossref:10.1109/ICRA.2014.6907001"
+  },
+  {
+   "key": "tassa2012synthesis",
+   "doi": "10.1109/IROS.2012.6386025",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Synthesis and stabilization of complex behaviors through online trajectory optimization",
+   "registry_years": [
+    2012
+   ],
+   "registry_first_author": "Tassa",
+   "source": "crossref:10.1109/IROS.2012.6386025"
+  },
+  {
+   "key": "li2004iterative",
+   "doi": "10.5220/0001143902220229",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "ITERATIVE LINEAR QUADRATIC REGULATOR DESIGN FOR NONLINEAR BIOLOGICAL MOVEMENT SYSTEMS",
+   "registry_years": [
+    2004
+   ],
+   "registry_first_author": "",
+   "source": "crossref:10.5220/0001143902220229"
+  },
+  {
+   "key": "kong2024saltation",
+   "doi": "10.1109/JPROC.2024.3440211",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Saltation Matrices: The Essential Tool for Linearizing Hybrid Dynamical Systems",
+   "registry_years": [
+    2024
+   ],
+   "registry_first_author": "Kong",
+   "source": "crossref:10.1109/JPROC.2024.3440211"
+  },
+  {
+   "key": "burden2016event",
+   "doi": "10.1137/15M1016588",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Event--Selected Vector Field Discontinuities Yield Piecewise--Differentiable Flows",
+   "registry_years": [
+    2016
+   ],
+   "registry_first_author": "Burden",
+   "source": "crossref:10.1137/15M1016588"
+  },
+  {
+   "key": "pace2017piecewise",
+   "doi": "10.1145/3049797.3049807",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Piecewise - Differentiable Trajectory Outcomes in Mechanical Systems Subject to Unilateral Constraints",
+   "registry_years": [
+    2017
+   ],
+   "registry_first_author": "Pace",
+   "source": "crossref:10.1145/3049797.3049807"
+  },
+  {
+   "key": "hansen2016cma",
+   "doi": null,
+   "arxiv": "1604.00772",
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "The CMA Evolution Strategy: A Tutorial",
+   "registry_years": [
+    2016
+   ],
+   "registry_first_author": "Hansen",
+   "source": "arxiv:1604.00772"
+  },
+  {
+   "key": "lehman2020surprising",
+   "doi": "10.1162/artl_a_00319",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "The Surprising Creativity of Digital Evolution: A Collection of Anecdotes from the Evolutionary Computation and Artificial Life Research Communities",
+   "registry_years": [
+    2020
+   ],
+   "registry_first_author": "Lehman",
+   "source": "crossref:10.1162/artl_a_00319"
+  },
+  {
+   "key": "sims1994evolving",
+   "doi": "10.1145/192161.192167",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Evolving virtual creatures",
+   "registry_years": [
+    1994
+   ],
+   "registry_first_author": "Sims",
+   "source": "crossref:10.1145/192161.192167"
+  },
+  {
+   "key": "toshimitsu2023getting",
+   "doi": "10.1109/Humanoids57100.2023.10375231",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Getting the Ball Rolling: Learning a Dexterous Policy for a Biomimetic Tendon-Driven Hand with Rolling Contact Joints",
+   "registry_years": [
+    2023
+   ],
+   "registry_first_author": "Toshimitsu",
+   "source": "crossref:10.1109/Humanoids57100.2023.10375231"
+  },
+  {
+   "key": "bock1984multiple",
+   "doi": "10.1016/S1474-6670(17)61205-9",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "A Multiple Shooting Algorithm for Direct Solution of Optimal Control Problems *",
+   "registry_years": [
+    1984
+   ],
+   "registry_first_author": "Bock",
+   "source": "crossref:10.1016/S1474-6670(17)61205-9"
+  },
+  {
+   "key": "huangfu2018parallelizing",
+   "doi": "10.1007/s12532-017-0130-5",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Parallelizing the dual revised simplex method",
+   "registry_years": [
+    2017,
+    2018
+   ],
+   "registry_first_author": "Huangfu",
+   "source": "crossref:10.1007/s12532-017-0130-5"
+  },
+  {
+   "key": "gilbert1988fast",
+   "doi": "10.1109/56.2083",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "A fast procedure for computing the distance between complex objects in three-dimensional space",
+   "registry_years": [
+    1988
+   ],
+   "registry_first_author": "Gilbert",
+   "source": "crossref:10.1109/56.2083"
+  },
+  {
+   "key": "mordatch2012discovery",
+   "doi": "10.1145/2185520.2185539",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Discovery of complex behaviors through contact-invariant optimization",
+   "registry_years": [
+    2012
+   ],
+   "registry_first_author": "Mordatch",
+   "source": "crossref:10.1145/2185520.2185539"
+  },
+  {
+   "key": "nocedal2006numerical",
+   "doi": "10.1007/978-0-387-40065-5",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Numerical Optimization",
+   "registry_years": [
+    2006
+   ],
+   "registry_first_author": "Nocedal",
+   "source": "crossref:10.1007/978-0-387-40065-5"
+  },
+  {
+   "key": "schulman2017proximal",
+   "doi": null,
+   "arxiv": "1707.06347",
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Proximal Policy Optimization Algorithms",
+   "registry_years": [
+    2017
+   ],
+   "registry_first_author": "Schulman",
+   "source": "arxiv:1707.06347"
+  },
+  {
+   "key": "lelidec2024contact",
+   "doi": "10.1109/TRO.2024.3434208",
+   "arxiv": null,
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Contact Models in Robotics: A Comparative Analysis",
+   "registry_years": [
+    2024
+   ],
+   "registry_first_author": "Le Lidec",
+   "source": "crossref:10.1109/TRO.2024.3434208"
+  },
+  {
+   "key": "howell2022dojo",
+   "doi": null,
+   "arxiv": "2203.00806",
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Dojo: A Differentiable Physics Engine for Robotics",
+   "registry_years": [
+    2022
+   ],
+   "registry_first_author": "Howell",
+   "source": "arxiv:2203.00806"
+  },
+  {
+   "key": "zhong2022differentiable",
+   "doi": null,
+   "arxiv": "2207.05060",
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Differentiable Physics Simulations with Contacts: Do They Have Correct Gradients w.r.t. Position, Velocity and Control?",
+   "registry_years": [
+    2022
+   ],
+   "registry_first_author": "Zhong",
+   "source": "arxiv:2207.05060"
+  },
+  {
+   "key": "pang2022global",
+   "doi": null,
+   "arxiv": "2206.10787",
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Global Planning for Contact-Rich Manipulation via Local Smoothing of Quasi-dynamic Contact Models",
+   "registry_years": [
+    2022
+   ],
+   "registry_first_author": "Pang",
+   "source": "arxiv:2206.10787"
+  },
+  {
+   "key": "metz2021gradients",
+   "doi": null,
+   "arxiv": "2111.05803",
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "Gradients are Not All You Need",
+   "registry_years": [
+    2021
+   ],
+   "registry_first_author": "Metz",
+   "source": "arxiv:2111.05803"
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+event,pair_kind,true_class,cases,correct,recall,exact_count_correct,three_or_more,mujoco,multiccd,disableflags,enableflags
+sprint-2m,mesh,one,4553,4553,1,4553,0,3.10.0,1,0,0
+sprint-2m,mesh,two or more,175,175,1,173,2,3.10.0,1,0,0
+sprint-2m,plane,one,21672,21672,1,21672,0,3.10.0,1,0,0
+sprint-2m,plane,two or more,1012,1012,1,1012,712,3.10.0,1,0,0
+roller-sprint-2m,mesh,one,1653,1653,1,1653,0,3.10.0,1,0,0
+roller-sprint-2m,mesh,two or more,61,61,1,61,0,3.10.0,1,0,0
+roller-sprint-2m,plane,one,26312,26312,1,26312,0,3.10.0,1,0,0
+roller-sprint-2m,plane,two or more,2657,2657,1,2657,2584,3.10.0,1,0,0
+hill-climb-1m5,mesh,one,5847,5847,1,5847,0,3.10.0,1,0,0
+hill-climb-1m5,mesh,two or more,333,333,1,333,0,3.10.0,1,0,0
+hill-climb-1m5,plane,one,22876,22876,1,22876,0,3.10.0,1,0,0
+hill-climb-1m5,plane,two or more,700,700,1,700,510,3.10.0,1,0,0
+sock-heist-6m,mesh,one,7247,7247,1,7247,0,3.10.0,1,0,0
+sock-heist-6m,mesh,two or more,1373,1373,1,1355,18,3.10.0,1,0,0
+sock-heist-6m,plane,one,80616,80616,1,80616,0,3.10.0,1,0,0
+sock-heist-6m,plane,two or more,2598,2598,1,2598,1773,3.10.0,1,0,0
+all,mesh,one,19300,19300,1,19300,0,3.10.0,1,0,0
+all,mesh,two or more,1942,1942,1,1922,20,3.10.0,1,0,0
+all,plane,one,151476,151476,1,151476,0,3.10.0,1,0,0
+all,plane,two or more,6967,6967,1,6967,5579,3.10.0,1,0,0

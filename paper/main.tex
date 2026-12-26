@@ -1,0 +1,591 @@
+% DEFT-SQP manuscript. All empirical numbers come from generated_numbers.tex
+% (python scripts/export_latex_macros.py). Do not type a measured number here.
+\documentclass[10pt]{article}
+
+\newif\ifanonymous
+\anonymoustrue   % double-blind default (main.pdf, main_tmlr_anonymous.pdf)
+\ifdefined\preprintbuild\anonymousfalse\fi   % pdflatex -jobname=main_preprint "\def\preprintbuild{1}\input{main}"
+
+\ifanonymous
+  \usepackage{tmlr}
+\else
+  \usepackage[preprint]{tmlr}
+\fi
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{url}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+\emergencystretch=2em
+
+\input{generated_numbers}
+
+% ---- helpers that assemble macro names: \N{BmSprintDeftGain} ----
+\newcommand{\N}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\GenericError{}{Unknown number macro #1}{}{}\textbf{??#1??}\fi}
+\newcommand{\pmse}[2]{\N{#1}\,{\scriptsize$\pm$\,\N{#2}}}
+\newcommand{\ci}[1]{\N{#1}\ {\scriptsize[\N{#1Lo},\,\N{#1Hi}]}}
+\newcommand{\gainrow}[2]{#1 & \pmse{BmSprint#2Gain}{BmSprint#2GainSe} & \pmse{BmRoller#2Gain}{BmRoller#2GainSe}
+  & \pmse{BmHill#2Gain}{BmHill#2GainSe} & \pmse{BmHeist#2Gain}{BmHeist#2GainSe}\\}
+\newcommand{\diffrow}[2]{#1 & \ci{BmSprint#2Diff} & \ci{BmRoller#2Diff} & \ci{BmHill#2Diff} & \ci{BmHeist#2Diff}\\}
+\newcommand{\girow}[2]{#1 & \N{Gi#2Time} & \pmse{Gi#2Gain}{Gi#2GainSe} & \ci{Gi#2Diff} & \N{Gi#2Pelvis} & \N{Gi#2Succ}\\}
+\newcommand{\handrow}[2]{#1 & \pmse{Sh#2Gain}{Sh#2GainSe} & \ci{Sh#2Diff} & \pmse{Fa#2Gain}{Fa#2GainSe} & \ci{Fa#2Diff}\\}
+\newcommand{\lgc}[2]{\N{Lg#1#2GainSixty}\,$\to$\,\N{Lg#1#2Gain}}
+\newcommand{\lgrow}[2]{#1 & \lgc{Sprint}{#2} & \lgc{Roller}{#2} & \lgc{Hill}{#2} & \lgc{Heist}{#2}\\}
+\newcommand{\lgdiff}[2]{#1 & \ci{LgSprint#2Diff} & \ci{LgRoller#2Diff} & \ci{LgHill#2Diff} & \ci{LgHeist#2Diff}\\}
+\newcommand{\lhrow}[2]{#1 & \ci{LhSprint#2Cost} & \ci{LhRoller#2Cost}\\}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\cell}{\mathcal{M}}
+\newcommand{\deft}{DEFT-SQP}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Do Contact Cliffs Break Local Trajectory Optimisation? Non-Smoothness Anatomy, Exact Desaturation, and Event-Feasible SQP in MuJoCo}
+
+\ifanonymous
+  \author{\name Anonymous authors \\ \addr Paper under double-blind review}
+\else
+  % The human author. No AI system is an author.
+  \author{\name Dennis Peter Sch\"oneberg\thanks{Hugging Face: \texttt{DenRakEiw}} \email dennis.schoeneberg@me.com \\ \addr Independent Researcher}
+\fi
+
+\def\month{12}
+\def\year{2026}
+\def\openreview{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Do the non-smooth events of a soft-contact simulator defeat local trajectory optimisation? We answer with measurements, an exact projection and a controlled ablation, and the answer is less favourable to event handling than we expected.
+In MuJoCo~\N{CfMujoco} we measure four sources of non-smoothness.
+(i)~The reference damping of the soft-contact model switches on when a contact becomes active: the contact force jumps to a median of \N{AnDuckForceMedian}\,N independently of the time step, and moving a wheel or foot of a 14-joint biped by 2\,nm across the boundary shifts its finish position by a median of \N{AnDuckJumpMedian}\,mm (\N{AnFaJumpMedian}\,mm for the ball in a tendon-driven hand).
+(ii)~With implicit integrators the joint velocity jumps when an actuator reaches its force limit.
+(iii)~Between \N{DsHeistDeadRaw}\,\% and \N{DsSprintDeadRaw}\,\% of the action values of trained policies on the biped, and \N{DsFaDeadRaw}\,\% of a finger gait on the hand, have no effect at all, because every servo update that reads them is saturated.
+(iv)~The number of contact points between convex shapes follows an angle rule, which we reproduce with \N{CfWrong} misclassifications on \N{CfTotal} geom pairs, and faceted wheel meshes make the wheel dynamics a sawtooth.
+We prove that a causal projection removes the dead action values without changing a bit of the trajectory, and build \textbf{\deft{}} (Desaturated Event-Feasible Trajectory SQP), a multiple-shooting SQP with event-preserving differences and quadratic event hinges, as a diagnostic instrument.
+Event-preserving differences lower the error of a 24-step linearisation on a 29-DOF humanoid from \N{ChGiTwentyFourCentral}\,\% to \N{ChGiTwentyFourEvent}\,\%.
+Under equal CPU time this does not turn into a general advantage.
+On the humanoid, \deft{} gains \N{GiDeftGain}\,\% against \N{GiIlqrGain}\,\% for a standard finite-difference iLQR, but a control that uses plain central differences inside the same constrained multiple-shooting solver reaches \N{GiIlqrSpeedGain}\,\%; the remaining difference of \ci{GiIlqrSpeedDiff}\,ms is inconclusive.
+On a 20-DOF hand the same kind of control reduces the lead of \deft{} over FD-iLQR from \N{ShDeftMinusIlqr}$^\circ$ to \N{ShDeftMinusFdMs}$^\circ$ of ball rotation, with an interval that excludes zero only narrowly; on an 11-DOF tendon-driven hand the control is nominally ahead of \deft{}. Random search is ahead on faceted wheels and, on four tasks of the biped, catches up or overtakes when the budget is raised from one to fifteen minutes.
+All results are simulation results; on the benchmark with random actuation delays, the optimised action sequences apply only to a known delay sequence.
+\end{abstract}
+
+\section{Introduction}
+
+Trajectory optimisation through contact has two families of tools. Derivative-based shooting methods such as iLQR \citep{li2004iterative,tassa2012synthesis} use a local model of the dynamics; sampling methods such as CMA-ES \citep{hansen2016cma} or predictive sampling \citep{howell2022predictive} use only rollouts. Which family is better on a given problem depends on how well a local model describes the simulator near the current trajectory. It is known that stiff or discontinuous contact dynamics degrade first-order estimates \citep{suh2022differentiable,metz2021gradients}, that analytic gradients of simulators with contact can be wrong \citep{zhong2022differentiable}, and that sampling methods need no derivative information and are therefore suited to non-smooth dynamics \citep{howell2022predictive}.
+
+This paper looks at one widely used simulator, MuJoCo \citep{todorov2012mujoco,todorov2014convex}, in the regime of time-optimal motion, where the optimum sits on contact transitions and on actuator limits. It is a diagnostic study. We ask three questions. Which discrete events make the map from an action sequence to the outcome non-smooth, and how large are they? Can they be removed or respected exactly? And if a local optimiser respects them, does it beat optimisers that ignore them under the same CPU budget?
+
+The main setting is the \emph{Microduck Arena} of Pollen Robotics\footnote{\url{https://huggingface.co/spaces/pollen-robotics/microduck-arena}}, a public benchmark in which a 14-joint bipedal robot with hobby servos runs short races in MuJoCo~\N{CfMujoco}. Several participants of that benchmark have published model cards that describe trajectory search on recorded action sequences (Section~\ref{sec:related}); the present work started from the same observation and tries to explain why some local models work there and others do not. A 29-DOF Unitree G1 model and two dexterous hands serve as checks beyond that benchmark.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \textbf{An anatomy of four sources of non-smoothness} (Section~\ref{sec:anatomy}): the onset of contact damping, whose force jump does not depend on the time step while its effect on velocity and position shrinks in proportion to it; the velocity jump at the actuator force limit under implicit integration; dead action values behind saturation and a delay ring; and the angle rule for multiple contact points with the plane--convex filter and the facet sawtooth of wheel meshes.
+\item \textbf{An exact causal desaturation} (Section~\ref{sec:desat}) that maps an action sequence to one with the same trajectory, bit for bit, in which no action value is dead. We prove the invariance (Proposition~\ref{prop:desat}) and check it on every run.
+\item \textbf{\deft{}} (Section~\ref{sec:method}): \emph{Desaturated Event-Feasible Trajectory SQP}, a one-step multiple-shooting SQP on the desaturated sequence whose linearisation keeps the event pattern of each step and whose subproblem prices event changes with quadratic hinges. We use it as an instrument: its ablations switch the components on and off. In the code and data files it is called \code{ms\_sqp}; its single-shooting ablation is \code{event\_lp}; the ablation with desaturation but without event rows is \code{desat\_ilqr}; the controls with the same solver but plain central differences are \code{fd\_ilqr\_speed} (G1) and \code{fd\_ms} (hands).
+\item \textbf{A controlled comparison with paired seeds and equal CPU time} (Section~\ref{sec:experiments}), including same-solver controls on the humanoid and on both hands that separate the solver structure from the event handling. Its central result is negative. Limitations are listed in Section~\ref{sec:limitations}.
+\end{enumerate}
+
+\paragraph{Summary of the empirical result.}
+Event-preserving differences are much better local models: over 24 control steps on the humanoid their chained prediction errs by a median of \N{ChGiTwentyFourEvent}\,\%, plain central differences by \N{ChGiTwentyFourCentral}\,\%. And desaturation needs the event rows: iLQR on the desaturated tape alone collapses on the tendon-driven hand (\N{FaDesatIlqrGain}$^\circ$ of rotation gained against \N{FaDeftGain}$^\circ$ for \deft{}). But a better local model is not the same as a better optimiser under a fixed budget. When plain central differences are given the same constrained multiple-shooting subproblem, parameter grid and line search on the true simulator as \deft{}, the humanoid result is \N{GiIlqrSpeedGain}\,\% against \N{GiDeftGain}\,\%, an inconclusive difference, while the standard FD-iLQR reaches \N{GiIlqrGain}\,\%. About \N{GiSpeedShare}\,\% of the lead of \deft{} over FD-iLQR on this task is therefore explained by the solver structure and not by event handling. A plausible reading, which we do not test further, is that short shooting intervals with every candidate step evaluated on the true simulator absorb most of the damage that a cliff does to a local model. The same kind of control on the hands, \code{fd\_ms}, gives a mixed picture. On the 20-DOF Shadow Hand \deft{} stays ahead of it by \N{ShDeftMinusFdMs}$^\circ$ (difference control minus \deft{} \ci{ShFdMsDiff}$^\circ$, uncorrected), so about \N{ShSolverShare}\,\% of its mean lead of \N{ShDeftMinusIlqr}$^\circ$ over FD-iLQR belongs to the solver structure and the rest to desaturation and event rows; \deft{} is level with CMA-ES there. On the 11-DOF Faive Hand the control is nominally ahead of \deft{} (\ci{FaFdMsDiff}$^\circ$, interval includes zero), so no benefit of event handling is shown. On faceted wheel meshes random search wins, and with a fifteen-minute budget it catches up with or passes the derivative-based methods on the biped.
+
+\paragraph{A note on servo delays.}
+The Microduck Arena draws a random sequence of servo delays per seed, which acts against the replay of recorded actions on other seeds. This is a property of that benchmark. Standard MuJoCo models such as the two hand models used here have no delay stream, and offline synthesis of a reference motion normally fixes the model. Our statements about tapes that break under new delays (Section~\ref{sec:robust}) concern the benchmark and not trajectory optimisation in general; with a known delay sequence a time-varying LQR raises the share of Sprint runs that finish under action noise of $10^{-2}$\,rad from \N{RbSprintBkNanoNoiseEOpen}\,\% to \N{RbSprintBkNanoNoiseELqr}\,\%.
+
+\section{Related work and context}
+\label{sec:related}
+
+\paragraph{Simulator and contact model.}
+MuJoCo formulates contact as a convex optimisation problem with soft constraints \citep{todorov2012mujoco,todorov2014convex}. The constraint is regularised by a reference acceleration with a spring and a damper term. Classical compliant contact models are surveyed by \citet{gilardi2002literature}; the linear spring--damper (Kelvin--Voigt) model is known to produce a force that is discontinuous at impact, which motivated the model of \citet{hunt1975coefficient}, whose damping term is multiplied by a power of the penetration and therefore vanishes at first touch \citep[see also][]{marhefka1999compliant}. A comparison of contact models used in robotics simulators is given by \citet{lelidec2024contact}. Section~\ref{sec:damping} places MuJoCo's reference damping in this classification. Contact points between convex shapes come from the GJK distance algorithm \citep{gilbert1988fast} and its penetration extension.
+
+\paragraph{Trajectory optimisation through contact.}
+Contact-implicit methods make contact forces decision variables with complementarity constraints \citep{posa2014direct} or soften contact into the objective \citep{mordatch2012discovery}. Differentiable simulators with smoothed contact \citep{howell2022dojo} and smoothing of quasi-dynamic models \citep{pang2022global} change the model so that gradients become informative. We keep the simulator unchanged, because the benchmark scores trajectories in that simulator. Direct multiple shooting goes back to \citet{bock1984multiple}; constrained variants of DDP and iLQR include box limits on controls \citep{tassa2014control} and augmented-Lagrangian solvers such as ALTRO \citep{howell2019altro}. \citet{tassa2014control} handle fixed box limits on the control inside the backward pass. Our actuator limits differ in kind: they depend on the state, on the supply voltage, which depends on the torques of the previous update, and they act on values read from a delay ring (Section~\ref{sec:actuator}). We remove them by a projection before optimisation instead of handling them in the backward pass.
+
+\paragraph{Hybrid systems.}
+For hybrid systems with state-triggered resets, the first-order effect of an event on a trajectory is the saltation matrix \citep{kong2024saltation}. Flows of systems with event-selected discontinuities are piecewise differentiable \citep{burden2016event,pace2017piecewise}. We use this view in Section~\ref{sec:cell}: within a region of constant event pattern the discrete-time rollout is treated as smooth, and one-sided differences are taken inside that region. We do not compute saltation matrices; the events of a soft-contact time-stepping scheme are not resets of the state but changes of the right-hand side within a step.
+
+\paragraph{Sampling and learning baselines.}
+We compare against CMA-ES \citep{hansen2016cma} and a pattern search with annealing. \citet{howell2022predictive} report that a simple sampling planner was competitive with iLQG and gradient descent in real-time control with MuJoCo; they obtain dynamics derivatives by finite differences and do not make claims about gradient failure at contact. Start trajectories come from policies trained with PPO \citep{schulman2017proximal}.
+
+\paragraph{Specification gaming.}
+Optimisers exploit the letter of a task. \citet{lehman2020surprising} collect such cases; among them are the creatures of \citet{sims1994evolving}, which were scored on ground velocity and evolved to be tall and fall over. Section~\ref{sec:loopholes} measures how much of our gains come from an analogous property of the finish rule.
+
+\paragraph{Parallel work in the benchmark community.}
+Model cards published by participants of the Microduck Arena describe closely related practice, and we credit them as prior and parallel work. The cards of user \code{HlibPlakhtii} describe recorded trajectories replayed through an observation lookup and improved by local search, including separable CMA-ES.\footnote{\url{https://huggingface.co/HlibPlakhtii/microduck-roller-quicksilver-v2}, \url{https://huggingface.co/HlibPlakhtii/microduck-sprint-quicksilver-v5}} The cards of user \code{rumezhak} describe a local trajectory search that uses sensitivity estimates to keep ground-contact transitions.\footnote{\url{https://huggingface.co/rumezhak/microduck-roller-composite-v2}} A card of user \code{jrubiosainz}, with a modification notice dated 18 December 2026, describes a re-search of two roller-sprint sequences ``by multiple shooting at every servo update with contact-manifold wheel-facet constraints''.\footnote{\url{https://huggingface.co/jrubiosainz/microduck-roller-d18}} Multiple shooting with facet constraints for this race is therefore not new here. What this paper adds is the measurement of the mechanisms, the invariance result for desaturation, and a controlled comparison on seeds that are disjoint from the benchmark's scoring seeds. No trajectory, network or other data of other participants was used.
+
+\section{Problem setting}
+\label{sec:setting}
+
+\paragraph{Simulator and tasks.}
+The small biped (``Microduck'') has $n=14$ position-controlled joints. The physics step is $h=5$\,ms, a control step consists of four physics steps, and the default soft-contact parameters of MuJoCo are used. Four tasks are considered: a 2\,m sprint on feet (Sprint), a 2\,m sprint on passive roller wheels (Roller), a 1.5\,m climb on an incline (Hill) and a 6\,m course with stop phases (Heist). The score is the time at which the trunk crosses the finish line, interpolated within the physics step, so the objective is continuous in the state.
+
+\paragraph{Action tapes.}
+An \emph{action tape} is a sequence $a=(a_0,\dots,a_{N-1})$, $a_k\in\R^{n}$, stored in single precision. For a fixed seed, which fixes the initial state and the sequence of servo delays, the simulator is deterministic, and a tape determines the trajectory. Every optimiser receives the same \emph{start tape}: the actions of a trained policy recorded in closed loop on that seed. If the policy does not finish on a seed, the start tape is the first finishing run from a fixed list of fallbacks (other speed commands, then Gaussian action noise); this search is identical for all methods and is not counted in their budget. The policy's own run finishes on \N{BmSprintPpoSucc}\,\% (Sprint), \N{BmRollerPpoSucc}\,\% (Roller), \N{BmHillPpoSucc}\,\% (Hill) and \N{BmHeistPpoSucc}\,\% (Heist) of the evaluation seeds. The policies for Sprint, Hill and Heist were trained with PPO; the Roller policy was trained with PPO followed by an evolution strategy. Checkpoints and speed commands were selected on development seeds only.
+
+\paragraph{Seeds and statistics.}
+All results are for evaluation seeds that are disjoint from the development seeds and from the five scoring seeds of the public benchmark. Differences between methods are paired over seeds. Intervals in brackets are 95\,\% percentile intervals of a paired bootstrap over seeds. They are \emph{not} corrected for multiple comparisons; with the number of comparisons in this paper, an interval that excludes zero by a small margin is weak evidence.
+
+\section{Anatomy of the non-smoothness}
+\label{sec:anatomy}
+
+Figure~\ref{fig:anatomy} summarises the four measurements on the small biped.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figures/fig1_anatomy.pdf}
+\caption{Sources of non-smoothness on the small biped. (a)~Finish position as a function of the clearance of one tyre in one physics step; the step at zero is the onset of contact damping. (b)~Number of contact points reported by the engine against the angle of the closest feature pair and the penetration; the dashed line is the angle tolerance. (c)~Share of action values that have no effect on the trajectory, before and after desaturation. (d)~Change of wheel spin in one step as a function of wheel angle for the tyre mesh and for an analytic cylinder.}
+\label{fig:anatomy}
+\end{figure}
+
+\subsection{Contact onset: reference damping switches on}
+\label{sec:damping}
+
+For a frictionless contact with signed distance $d$ (negative in penetration) and normal velocity $v_n=\dot d$, MuJoCo's constraint has the reference acceleration
+\begin{equation}
+a_{\mathrm{ref}} \;=\; -\,b\,v_n \;-\; k\,(d-d_{\mathrm{inc}}),
+\qquad\text{active only if } d<d_{\mathrm{inc}},
+\label{eq:aref}
+\end{equation}
+where $d_{\mathrm{inc}}$ is the activation distance (zero for the small biped, the geom margin for one of the hand models) and $b,k>0$ follow from the parameters \code{solref} and \code{solimp} \citep{todorov2014convex}. The constraint force is the solution of a convex problem that trades the deviation from $a_{\mathrm{ref}}$ against a regulariser; without the contact row the force is zero. Writing the contribution of the damping term to the normal force schematically as
+\begin{equation}
+f_{\mathrm{damp}} \;\propto\; -\,b\,v_n\,\ind_{\,d<d_{\mathrm{inc}}},
+\label{eq:jump}
+\end{equation}
+one sees that for an approaching body ($v_n<0$) the force jumps from zero to a positive value at the instant of activation, while the spring term $-k(d-d_{\mathrm{inc}})$ starts at zero. In the classification of compliant models this is a linear spring--damper (Kelvin--Voigt-type) law in the reference acceleration. It differs from the model of \citet{hunt1975coefficient}, $f=k\,\delta^{n}+c\,\delta^{n}\dot\delta$ with penetration $\delta=d_{\mathrm{inc}}-d$, whose damping term is continuous at $\delta=0$.
+
+\paragraph{Measurement.}
+We take a trajectory, find a physics step in which a contact becomes active, and move the body so that the contact is 1\,nm open in one copy and 1\,nm closed in the other. Over \N{AnDuckOnsets} contact onsets from \N{AnDuckRuns} runs on the four tasks, the median difference of the finish position between the two copies is \N{AnDuckJumpMedian}\,mm (interquartile range \N{AnDuckJumpQLo} to \N{AnDuckJumpQHi}\,mm). The same 2\,nm displacement at a step without a contact boundary changes the finish position by a median of \N{AnDuckControlMedian}\,mm. The median contact force at 1\,nm penetration is \N{AnDuckForceMedian}\,N. Figure~\ref{fig:anatomy}(a) shows one cut. On the Unitree G1 model the same experiment over \N{AnGiOnsets} onsets on \N{AnGiSeeds} seeds gives a median of \N{AnGiJumpMedian}\,mm and a maximum of \N{AnGiJumpMax}\,mm (Figure~\ref{fig:g1}a).
+
+\paragraph{The force jump is physical in the model; the position cliff is a discretisation effect.}
+Figure~\ref{fig:timestep} repeats the experiment for physics steps from 5\,ms down to 0.25\,ms. The contact force just below the boundary is the same at all step sizes (small biped: \N{TsDuckForceFive}\,N at 5\,ms and \N{TsDuckForceQuarter}\,N at 0.25\,ms; ratio \N{TsDuckForceRatio}). The jump of the base velocity after one step and the shift of the base after 100\,ms shrink roughly in proportion to the step: by factors of \N{TsDuckVelRatio} and \N{TsDuckShiftRatio} for a twenty-fold smaller step on the small biped, and \N{TsGiVelRatio} and \N{TsGiShiftRatio} on the G1. So Equation~\ref{eq:jump} describes a true discontinuity of the force law, but an impulse $f\,h$ of a bounded force over one step vanishes with $h$. The cliff in the outcome is the product of a finite force and a coarse step; at the benchmark's step of 5\,ms it is large enough to dominate local search.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figures/fig4_timestep.pdf}
+\caption{Dependence on the physics step, for contacts 1\,nm above and below the activation boundary. (a)~The contact force just below the boundary does not depend on the step. (b,\,c)~The resulting velocity jump after one step and the position shift after 100\,ms shrink in proportion to the step. Medians over contact onsets with bootstrap intervals; three robot models.}
+\label{fig:timestep}
+\end{figure}
+
+\subsection{Number of contact points: an angle rule}
+\label{sec:multicontact}
+
+In the native convex collision pipeline of MuJoCo~\N{CfMujoco}, GJK and EPA return one closest feature pair. The routine that adds further contact points is entered only if the two closest features are nearly parallel faces, or an edge nearly perpendicular to a face normal, with an angle tolerance of $1.6\times10^{-3}$\,rad; the penetration depth does not enter. For a convex mesh against a plane, the function \code{mjc\_PlaneConvex} adds to the lowest hull vertex those of its hull neighbours that lie below the plane and are at least $0.3\,r_{\mathrm{bound}}$ away from the first point, up to three contacts, where $r_{\mathrm{bound}}$ is the bounding radius of the geom.
+
+We reimplemented both rules outside the engine and compared the predicted class (one contact, or more than one) with the engine's output on \N{CfTotal} geom-pair evaluations along recorded trajectories. Single contacts are far more frequent than multiple contacts, so we report both classes. For mesh--mesh pairs, all \N{CfAllMeshOneCorrect} of \N{CfAllMeshOneCases} single-contact cases and all \N{CfAllMeshMultiCorrect} of \N{CfAllMeshMultiCases} multiple-contact cases are predicted correctly; for plane--convex pairs, \N{CfAllPlaneOneCorrect} of \N{CfAllPlaneOneCases} and \N{CfAllPlaneMultiCorrect} of \N{CfAllPlaneMultiCases}. The number of misclassified cases is \N{CfWrong}. The exact number of points is reproduced in \N{CfAllMeshMultiExact} of the \N{CfAllMeshMultiCases} mesh multiple-contact cases. Figure~\ref{fig:anatomy}(b) shows that the two classes are separated by the angle and not by the depth. The consequence for optimisation is a set of switching surfaces $\{\theta_c(x)=\theta_{\mathrm{tol}}\}$ in state space that a penetration-based intuition does not predict.
+
+\paragraph{Faceted wheels.}
+The tyres of the roller wheels are convex meshes. Turning a wheel through one facet changes which hull vertex is lowest. The change of wheel spin in one step, as a function of wheel angle, is a sawtooth between \N{FcMeshMin} and \N{FcMeshMax}\,rad/s with jumps of \N{FcMeshStep}\,rad/s, against a constant \N{FcCyl}\,rad/s for an analytic cylinder (Figure~\ref{fig:anatomy}d, \N{FcSamples} samples). A rolling wheel crosses one such jump per facet.
+
+\subsection{Actuators: a delay ring and state-dependent clipping}
+\label{sec:actuator}
+
+The servo model of the small biped runs before every physics step and once more at the end of each control step: a control step consists of four physics steps and five servo updates, four before the calls of \code{mj\_step} and one before the closing \code{mj\_forward} (file \code{src/arena\_step.c}). Every update shifts the ring buffer and sets, besides the torque, a load-dependent joint friction loss that is computed from the state alone. Let $j$ index servo updates, $q_j,\dot q_j$ the joint position and velocity at update $j$, and $\tau_{j-1}$ the torques of the previous update. Targets are pushed into a ring buffer; update $j$ reads the entry with lag $\ell_j$, where $(\ell_j)_j$ is a sequence fixed by the seed and independent of the state. We write $\kappa(j)$ for the control step whose action is read by update $j$, so the target of joint $i$ is $u_{j,i}=q^{\mathrm{pose}}_i+a_{\kappa(j),i}$ with a constant reference pose $q^{\mathrm{pose}}$. The torque of joint $i$ is
+\begin{align}
+V_{\mathrm{in}} &= \max\!\Big(V_{\min},\; V_{0}-c_V\textstyle\sum_{i}|\tau_{j-1,i}|\Big), \label{eq:vin}\\
+e_{j,i} &= g\,(u_{j,i}-q_{j,i}), \qquad g=K_p\,\eta, \label{eq:err}\\
+\beta_{j,i} &= K_t\,\dot q_{j,i}/V_{\mathrm{in}}, \qquad s_j = R\,I_{\max}/V_{\mathrm{in}}, \\
+p_{j,i} &= \clip\!\big(\clip(e_{j,i},\,\beta_{j,i}-s_j,\,\beta_{j,i}+s_j),\,-P_{\max},\,P_{\max}\big), \label{eq:clip}\\
+\tau_{j,i} &= \frac{K_t\,V_{\mathrm{in}}}{R}\,p_{j,i}-\frac{K_t^{2}}{R}\,\dot q_{j,i}. \label{eq:tau}
+\end{align}
+The inner clip is the current limit, expressed as a duty-cycle window around the back-EMF term $\beta$; the outer clip is the PWM limit. Both windows depend on the state and, through the supply voltage $V_{\mathrm{in}}(\tau_{j-1})$, on the load of all joints in the previous update. The two clips compose to a single clip of $e_{j,i}$ to the interval $[\lambda_{j,i},\mu_{j,i}]$ with
+\begin{equation}
+\lambda_{j,i}=\max\!\big(-P_{\max},\min(\beta_{j,i}-s_j,\,P_{\max})\big),\qquad
+\mu_{j,i}=\min\!\big(P_{\max},\max(\beta_{j,i}+s_j,\,-P_{\max})\big).
+\label{eq:lammu}
+\end{equation}
+For the G1 and the hand models the actuator is MuJoCo's position actuator, $\tau=\clip(k_p\,\clip(u,\text{ctrlrange})+b(q,\dot q),\ \text{forcerange})$, with a delay of one to three physics steps on the G1 and none on the hands. The same construction applies with the corresponding windows.
+
+\paragraph{Dead action values.}
+If $e_{j,i}$ lies outside $[\lambda_{j,i},\mu_{j,i}]$ for \emph{every} update $j$ that reads $a_{k,i}$, the derivative of the trajectory with respect to $a_{k,i}$ is zero. On start tapes this holds for \N{DsSprintDeadRaw}\,\% (Sprint), \N{DsRollerDeadRaw}\,\% (Roller), \N{DsHillDeadRaw}\,\% (Hill) and \N{DsHeistDeadRaw}\,\% (Heist) of all action values (Figure~\ref{fig:anatomy}c); the policies command targets far beyond what the servo can follow. The shares are \N{DsGiDeadRaw}\,\% on the G1, \N{DsShDeadRaw}\,\% on the Shadow Hand and \N{DsFaDeadRaw}\,\% on the Faive Hand. A finite-difference or analytic gradient is zero in these coordinates, and a small perturbation used by a sampling method is wasted there.
+
+\paragraph{A second cliff at the torque limit.}
+MuJoCo's implicit integrators include the derivative of actuator forces with respect to velocity in the implicit solve, and drop it for an actuator whose force is clamped. When the demanded torque of a position actuator with damping crosses \code{forcerange}, the effective damping of the step changes discontinuously. For a knee joint of the G1 at a 5\,ms step, the velocity after one step is \N{TlFastFiveBelow}\,rad/s just below the limit and \N{TlFastFiveAbove}\,rad/s just above it with the \code{implicitfast} integrator; with the Euler integrator the jump is \N{TlEulerFiveJump}\,rad/s, and at a 0.5\,ms step it is \N{TlFastHalfJump}\,rad/s (Figure~\ref{fig:g1}b).
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Causal desaturation}
+\label{sec:desat}
+
+Let $J(k,i)=\{j:\kappa(j)=k\}$ be the servo updates that read $a_{k,i}$. Given a tape $a$ and its trajectory, define for every $(k,i)$ with $J(k,i)\neq\emptyset$ the interval of targets for which at least one reading update could be unsaturated,
+\begin{equation}
+L_{k,i}=\min_{j\in J(k,i)}\Big(q_{j,i}+\frac{\lambda_{j,i}}{g}\Big)-q^{\mathrm{pose}}_i,\qquad
+H_{k,i}=\max_{j\in J(k,i)}\Big(q_{j,i}+\frac{\mu_{j,i}}{g}\Big)-q^{\mathrm{pose}}_i,
+\label{eq:LH}
+\end{equation}
+and the projected tape
+\begin{equation}
+a^{\mathrm{desat}}_{k,i}=\clip\big(a_{k,i},\,L_{k,i}^{-},\,H_{k,i}^{+}\big),
+\label{eq:desat}
+\end{equation}
+where $L^{-}\le L$ and $H^{+}\ge H$ are the bounds moved outwards by a margin $\epsilon\ge 0$. In the code this map is \code{desat.desaturate} (file \code{src/desat.py}); the margin is two units in the last place of the single-precision value. The bounds are evaluated on the trajectory of the \emph{original} tape; the projection is causal in the sense that the bounds of step $k$ depend only on states that are determined by $a_0,\dots,a_k$ and the delay sequence.
+
+\begin{proposition}[Trajectory invariance of desaturation]
+\label{prop:desat}
+Assume that the delay sequence $(\ell_j)$ does not depend on the state. Let $a$ be a tape, $x_j$ the simulator state before servo update $j$ (including ring buffer, $\tau_{j-1}$ and $V_{\mathrm{in}}$), and $a'=a^{\mathrm{desat}}$ from Equation~\ref{eq:desat} with any margin $\epsilon\ge0$. Suppose every comparison in the clip of Equation~\ref{eq:clip} resolves to the same branch for $a'$ as for $a$ whenever the exact-arithmetic inequalities below hold. Then the trajectories of $a$ and $a'$ are identical in every stored bit: $x'_j=x_j$ and $\tau'_j=\tau_j$ for all $j$.
+\end{proposition}
+
+\begin{proof}
+Induction over servo updates. The initial state is the same. Assume $x'_j=x_j$, so that $q_{j},\dot q_{j},V_{\mathrm{in}}$ and hence $\lambda_{j,i},\mu_{j,i}$ are the same numbers in both runs. Fix a joint $i$ and let $k=\kappa(j)$; since $\kappa$ depends only on the delay sequence, both runs read the same index. Three cases.
+(a)~$L^{-}_{k,i}\le a_{k,i}\le H^{+}_{k,i}$: then $a'_{k,i}=a_{k,i}$ and the update computes the same torque from the same inputs.
+(b)~$a_{k,i}>H^{+}_{k,i}$: then $a'_{k,i}=H^{+}_{k,i}\ge H_{k,i}\ge q_{j,i}+\mu_{j,i}/g-q^{\mathrm{pose}}_i$, hence $u'_{j,i}-q_{j,i}\ge\mu_{j,i}/g$ and $e'_{j,i}\ge\mu_{j,i}$, and likewise $e_{j,i}>\mu_{j,i}$. In both runs the clip returns $p_{j,i}=\mu_{j,i}$, a value that is computed from the state alone and does not take $u_{j,i}$ as an argument.
+(c)~$a_{k,i}<L^{-}_{k,i}$: symmetric, with $p_{j,i}=\lambda_{j,i}$.
+In every case $p'_{j,i}=p_{j,i}$ as floating-point numbers, so $\tau'_j=\tau_j$ by Equation~\ref{eq:tau}, the ring buffer shifts identically, the friction loss is computed from the same state, and the physics step (or, after the fifth update of a control step, the forward evaluation) maps identical inputs to identical outputs: $x'_{j+1}=x_{j+1}$. The induction runs over updates $j$ and does not use how many of them fall into one control step. The bounds $L,H$ were computed from the states $x_j$ of the original run, which by induction are the states of the projected run, so the case distinction is consistent.
+\end{proof}
+
+\begin{remark}[Floating point]
+The inequality $e'_{j,i}\ge\mu_{j,i}$ is derived in exact arithmetic, while the simulator evaluates $g\,(u-q)$ in floating point. The margin $\epsilon$ makes the branch robust to this rounding, and the implementation does not rely on the argument: after projecting, it replays the tape, compares joint positions, velocities, torques, supply voltage and the finish time of every physics step with the original run, and returns the original tape if any value differs (a \emph{fallback}). Over the \N{BmRuns} benchmark runs of Section~\ref{sec:duckbench} there were \N{BmFallbacks} fallbacks and the largest difference was \N{BmDesatDiffMax}; the same holds for the G1 (\N{GiFallbacks} fallbacks) and both hands (\N{ShFallbacks} and \N{FaFallbacks}).
+\end{remark}
+
+\begin{remark}[What desaturation does and does not do]
+The projection does not guarantee that no dead value remains. If, among the updates $J(k,i)$ that read one value, some are saturated at the upper bound $\mu$ and others at the lower bound $\lambda$ and none is in the linear range, then $a_{k,i}$ lies inside $[L_{k,i},H_{k,i}]$, is left unchanged and stays dead. This requires the clip window to move past the target within the 20\,ms of one control step. It did not occur on the trajectories we processed: after projection the measured share of dead action values is \N{DsSprintDeadDesat}\,\% on all four tasks, so every action value is read by at least one update for which a one-sided change has an effect. The torques are unchanged, so servo updates are still at their limits as often as before (on Sprint, \N{DsSprintClipped}\,\% of all reading updates). Desaturation therefore does not remove clipping; it moves each dead value to the edge of the linear range, where a one-sided derivative is non-zero. The largest absolute action on Sprint start tapes falls from \N{DsSprintMaxRaw} to \N{DsSprintMaxDesat}\,rad. The assumption of a state-independent delay sequence is essential: with a different delay sequence the sets $J(k,i)$ change and the projected tape is a different control.
+\end{remark}
+
+\subsection{The event cell}
+\label{sec:cell}
+
+Let $F_k$ denote one control step of the simulator, including its five servo updates and four physics steps, acting on the augmented state $z_k$ (positions, velocities, ring buffer, previous torques). Along a rollout we record a discrete \emph{event signature}
+\begin{equation}
+\sigma=\big(\sigma^{\mathrm{act}},\ \sigma^{\mathrm{mult}},\ \sigma^{\mathrm{sat}},\ \sigma^{\mathrm{facet}}\big),
+\end{equation}
+per physics step: for every candidate geom pair $c$ whether the contact is active, $\ind_{d_c<d_{\mathrm{inc}}}$; the contact-point class from the rules of Section~\ref{sec:multicontact}, i.e.\ the sign of $\theta_c-\theta_{\mathrm{tol}}$ and the outcome of the $0.3\,r_{\mathrm{bound}}$ filter; for every servo update and joint the clip branch (below $\lambda$, linear, above $\mu$); and for tyre meshes the index of the lowest hull vertex.
+
+\begin{definition}[Event cell]
+For a signature $\sigma$, the event cell $\cell(\sigma)$ is the set of pairs $(z_0,a)$ whose rollout has signature $\sigma$ in every physics step.
+\end{definition}
+
+The boundaries of $\cell(\sigma)$ are level sets of the event functions $d_c-d_{\mathrm{inc}}$, $\theta_c-\theta_{\mathrm{tol}}$, the vertex-distance functions of the plane--convex filter, and $e_{j,i}-\lambda_{j,i}$, $e_{j,i}-\mu_{j,i}$. We work under the following assumption, which we test empirically and do not prove: \emph{in the interior of $\cell(\sigma)$ the rollout map $(z_0,a)\mapsto z_N$ is differentiable.} The assumption ignores the active set of the convex contact solver, which is a further discrete variable; where it changes inside a cell the map is still continuous but may have a kink. Across a contact-activation boundary the map is discontinuous at finite step size by Section~\ref{sec:damping}. In the language of \citet{burden2016event}, the rollout is piecewise differentiable with respect to an event-selected partition, with the difference that some of our boundaries carry jumps.
+
+\paragraph{Event-preserving differences.}
+For a control step $k$ on the current trajectory we estimate the Jacobian of $F_k$ by finite differences whose perturbed evaluations stay in the cell of the nominal step: for each coordinate we try a central difference, check the signature of both evaluations, fall back to the one-sided difference whose signature matches, and reduce the step size from $10^{-5}$ to $10^{-8}$ if neither does. This ladder is the one of the biped and the G1; on the hands two-sided differences start at $10^{-6}$ and go down to $10^{-8}$, and one-sided differences at desaturated values use $10^{-5}$ to $10^{-6}$ (\code{src/shadow\_solvers.py}). At desaturated action values the difference is one-sided by construction, towards the linear range. Together with the Jacobian we record, for each event function that is within reach in the step, its value $m_r$ and its gradient; these become the event rows below.
+
+\paragraph{How far does a chain of such Jacobians carry?}
+Multiplying one-step Jacobians along the tape predicts the effect of an action change several steps later. We compare this prediction with the true rollout for small perturbations that keep the pattern. On Sprint the median relative error with event-preserving differences is \N{ChSprintTwelveEvent}\,\%, \N{ChSprintTwentyFourEvent}\,\% and \N{ChSprintFortyEightEvent}\,\% over 12, 24 and 48 control steps, against \N{ChSprintTwelveCentral}\,\%, \N{ChSprintTwentyFourCentral}\,\% and \N{ChSprintFortyEightCentral}\,\% with plain central differences (\N{ChDuckSeeds} seeds). On the G1 over 24 steps the median error is \N{ChGiTwentyFourEvent}\,\% (worst seed \N{ChGiTwentyFourEventWorst}\,\%); central differences across the torque-limit cliff give a median of \N{ChGiTwentyFourCentral}\,\%. On the Faive Hand the median is \N{ChFaTwentyFourEvent}\,\% with a worst seed of \N{ChFaTwentyFourEventWorst}\,\%. On the Shadow Hand it is \N{ChShTwentyFourEvent}\,\%: there the linearisation is not valid over 24 steps, and we say so again in Section~\ref{sec:hands}.
+
+\subsection{Single shooting: the event LP}
+
+The simplest use of event-preserving derivatives is a single-shooting linear programme (\code{event\_lp}). With $\delta a$ the change of the tape, $G$ the chained sensitivity of the progress at the finish step and $E$ the chained gradients of the event functions with nominal values $m$,
+\begin{equation}
+\max_{\delta a}\ G\,\delta a\quad\text{s.t.}\quad s_r\,(m_r+E_r\,\delta a)\ \ge\ \omega_r\ \ \forall r,\qquad \|\delta a\|_\infty\le\Delta,\qquad L\le a+\delta a\le H,
+\label{eq:lp}
+\end{equation}
+where $s_r\in\{\pm1\}$ is the side of event $r$ on the nominal trajectory and $\omega_r\ge0$ a required clearance. The LP is solved with the dual simplex method of HiGHS \citep{huangfu2018parallelizing}, followed by a second-order correction and a shrinking trust region $\Delta$ \citep{nocedal2006numerical}. Its weakness is the chain: every row of $E$ is a product of up to $N$ Jacobians, and the error analysis above limits the usable horizon.
+
+\subsection{\deft{}: multiple shooting with event rows}
+
+\deft{} keeps the states as variables, in the tradition of direct multiple shooting \citep{bock1984multiple}, so that every constraint row involves the Jacobian of a single control step. Consider a window of $M$ control steps $k=0,\dots,M-1$ whose last step contains the finish. Let $\delta z_k$ be the deviation of the augmented state, which consists of the simulator state in tangent coordinates and the action changes of the two preceding steps held in the delay ring, and $\delta a_k$ the action change. The subproblem is
+\begin{align}
+\min_{\delta z,\,\delta a}\quad & -\,g^{\top}\!\begin{pmatrix}\delta z_{M-1}\\ \delta a_{M-1}\end{pmatrix}
++\frac{\mu}{2}\sum_{k=0}^{M-1}\Big(\delta z_k^{\top}Q\,\delta z_k+R\,\|\delta a_k\|^{2}\Big)+\mu\,\delta z_{M-1}^{\top}Q\,\delta z_{M-1}
++\frac{\rho}{2}\sum_r \xi_r^{2} \label{eq:sqp}\\
+\text{s.t.}\quad & \delta z_{k+1}=A_k\,\delta z_k+B_k\,\delta a_k\quad(k=0,\dots,M-2),\qquad \delta z_0=0, \label{eq:dyn}\\
+& \xi_r=\max\!\Big(0,\ \omega_r-s_r\big(m_r+C_r\,\delta z_{k(r)}+D_r\,\delta a_{k(r)}\big)\Big), \label{eq:hinge}\\
+& \max(L_k-a_k,\,-1)\ \le\ \delta a_k\ \le\ \min(H_k-a_k,\,1). \label{eq:box}
+\end{align}
+Here $g$ is the gradient of the progress along the track at the physics step in which the nominal trajectory crosses the line; $A_k,B_k$ are the event-preserving one-step Jacobians in augmented form, in which the dependence of a step on $a_{k-1},a_{k-2}$ through the delay ring appears as state; $Q$ is a fixed diagonal weight on state deviations and $R$ a scalar weight on action changes. Equation~\ref{eq:hinge} defines the hinge $\xi_r$ of event row $r$, with $s_r\in\{\pm1\}$ the side of the event on the nominal trajectory, $m_r$ its margin and $\omega_r\ge0$ the required clearance. The hinge enters the cost squared, without row weights. A squared hinge makes an event change a priced option instead of a forbidden one: crossing a contact boundary is sometimes necessary to become faster, and a hard constraint would lock the optimiser into the contact schedule of the start tape. (The LP variant below uses a linear penalty on the slack instead.) Equation~\ref{eq:box} keeps the new actions inside the desaturation window $[L_k,H_k]$ of Equation~\ref{eq:LH} and limits the change to 1\,rad.
+
+The subproblem is solved by Riccati recursions, with active-set passes that switch on the hinge rows and box limits which the previous pass violates. The result is an affine policy $\delta a_k=\kappa_k-K_k\,\delta z_k$. A candidate tape is produced by a closed-loop rollout on the true simulator,
+\begin{equation}
+a_k^{\mathrm{new}}=a_k+\alpha\,\kappa_k-K_k\,\delta\hat z_k ,
+\label{eq:rollout}
+\end{equation}
+where $\delta\hat z_k$ is the actual deviation of the augmented state of the new rollout from the reference trajectory, that is, the state deviation and the action changes actually applied in the two preceding steps, and the feedback term is limited in magnitude. (In the implementation the rollout routine measures the ring entries relative to the feed-forward tape $a+\alpha\kappa$; the offset \code{xoff} adds $\alpha\kappa_{k-1}$ and $\alpha\kappa_{k-2}$ back, which gives Equation~\ref{eq:rollout}.) Candidates are generated over a grid: three values of $\mu$ around the last accepted one, the hinge weights $\rho\in\{0,10^{2},10^{4}\}$, where $\rho=0$ ignores the events, and the step lengths $\alpha\in\{1,0.5,0.25,0.1,0.03,0.01\}$. Every candidate is scored by its finish time on the true simulator, and the candidate with the \emph{largest} gain over the whole grid is accepted; if none improves, $\mu$ is increased and the grid is tried again. The accepted tape is desaturated again (Proposition~\ref{prop:desat}), which changes no bit of its trajectory, and the next iteration linearises around it. Windows of 24, 48 and 96 control steps are used in turn. Two design decisions are specific to the tasks. Event rows of the tyre facets are dropped: there are too many of them per step for the rows to be useful (Section~\ref{sec:multicontact}). On the G1, the rule that joint speeds must stay below a limit enters as 29 rows of the same hinge form.
+
+\paragraph{Variants.}
+\code{ms\_slp} uses the same linearisation with a sparse LP, a linear ($\ell_1$) penalty on the hinge slacks and a trust box instead of the quadratic costs. \code{fd\_ilqr\_speed} (G1 only) is the control for the solver structure: the same loop, subproblem, grid and line search as \deft{} and the same 29 joint-speed rows, but plain central differences on the raw tape, no desaturation and no contact, joint-stop or torque-limit rows; because it has no desaturation window, its action change is bounded by a fixed box of $\pm1$\,rad. \code{fd\_ms} (hands only) is the corresponding control without any rows: the same loop, subproblem, grid over the step cost and line search, plain central differences on the raw tape, no desaturation, $\rho=0$ only, and the same $\pm1$\,rad box. The \emph{hybrid} runs FD-iLQR for half of the budget and \deft{} for the rest. \code{desat\_ilqr} (hands only) is iLQR on the desaturated tape with one-sided differences at the limits but without event rows. A time-varying LQR around a finished tape (\code{tv\_lqr}) is used in Section~\ref{sec:robust} to track a tape in closed loop.
+
+\section{Experiments}
+\label{sec:experiments}
+
+\paragraph{Baselines.}
+All methods start from the same start tape and are stopped by CPU time of the process. \emph{CMA-ES} uses the default parameters of \citet{hansen2016cma} on the full tape. \emph{Search} is a coordinate-block pattern search with an annealing acceptance rule, on the raw tape (\emph{raw}) or on the desaturated tape (\emph{desat.}). \emph{FD-iLQR} is iLQR \citep{li2004iterative,tassa2012synthesis} with central finite differences and no event handling. The event LP is run with a naive depth-based contact rule and with the exact rule of Section~\ref{sec:multicontact}. On the G1 the control \code{fd\_ilqr\_speed} (``FD-iLQR, speed rows'') is added, on the hands the control \code{fd\_ms} (``FD, same solver'').
+
+\subsection{Small biped: four tasks}
+\label{sec:duckbench}
+
+Table~\ref{tab:bench} gives the time gain over the start tape after \N{BmCpu}\,s of CPU time on \N{BmSeeds} seeds per task, and Table~\ref{tab:diff} the paired differences to \deft{}. All optimised tapes reach the finish on all seeds.
+
+\begin{table}[t]
+\caption{Small biped: gain in finish time over the start tape in per cent after \N{BmCpu}\,s CPU, mean $\pm$ standard error over \N{BmSeeds} seeds. Larger is better.}
+\label{tab:bench}
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Method & Sprint & Roller & Hill & Heist\\
+\midrule
+\gainrow{CMA-ES}{Cma}
+\gainrow{Search, raw}{Sa}
+\gainrow{Search, desat.}{DesatSa}
+\gainrow{FD-iLQR}{Ilqr}
+\gainrow{Event LP, naive rule}{LpNaive}
+\gainrow{Event LP, exact rule}{LpExact}
+\gainrow{MS-SLP}{Slp}
+\gainrow{\deft{}}{Deft}
+\gainrow{iLQR, then \deft{}}{Hybrid}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Small biped: paired difference of finish time, method minus \deft{}, in ms, with 95\,\% bootstrap interval over \N{BmSeeds} seeds. Positive values mean that \deft{} is faster. Intervals are not corrected for multiple comparisons.}
+\label{tab:diff}
+\centering\footnotesize\vskip 3pt
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Method & Sprint & Roller & Hill & Heist\\
+\midrule
+\diffrow{CMA-ES}{Cma}
+\diffrow{Search, raw}{Sa}
+\diffrow{Search, desat.}{DesatSa}
+\diffrow{FD-iLQR}{Ilqr}
+\diffrow{MS-SLP}{Slp}
+\diffrow{iLQR, then \deft{}}{Hybrid}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Sprint and Hill: no difference to FD-iLQR.}
+On Sprint, \deft{} gains \N{BmSprintDeftGain}\,\% and FD-iLQR \N{BmSprintIlqrGain}\,\%; the paired difference is \ci{BmSprintIlqrDiff}\,ms. On Hill the gains are \N{BmHillDeftGain}\,\% and \N{BmHillIlqrGain}\,\% with a difference of \ci{BmHillIlqrDiff}\,ms. Both intervals contain zero. Both derivative-based methods are ahead of the three sampling methods on these tasks. FD-iLQR is faster early: after 10\,s it has gained \N{AtSprintIlqrTen}\,\% on Sprint against \N{AtSprintDeftTen}\,\% for \deft{}, whose iterations cost about twice as much (\N{BmSprintDeftSecIter}\,s against \N{BmSprintIlqrSecIter}\,s).
+
+\paragraph{Heist: a small edge over FD-iLQR.}
+On Heist all gains are below one per cent. \deft{} gains \N{BmHeistDeftGain}\,\%, FD-iLQR \N{BmHeistIlqrGain}\,\%; the difference is \ci{BmHeistIlqrDiff}\,ms. The interval excludes zero by a small margin.
+
+\paragraph{Roller: \deft{} loses to random search.}
+On Roller, the raw search gains \N{BmRollerSaGain}\,\% and \deft{} \N{BmRollerDeftGain}\,\%. The paired difference is \ci{BmRollerSaDiff}\,ms, and the raw search is faster on \N{BmRollerSaFaster} of \N{BmSeeds} seeds. CMA-ES (\ci{BmRollerCmaDiff}\,ms) and the search on the desaturated tape (\ci{BmRollerDesatSaDiff}\,ms) are also ahead of \deft{}; FD-iLQR is slightly behind it (\ci{BmRollerIlqrDiff}\,ms). We attribute this to the facet sawtooth of Section~\ref{sec:multicontact}: with a discontinuity of the wheel dynamics at every facet, neither a central nor an event-preserving local model describes more than a facet, and a method that only compares rollouts is not affected.
+
+\paragraph{Ablations.}
+(i)~Desaturation alone does not help sampling: the search on the desaturated tape is not ahead of the search on the raw tape on any task (Table~\ref{tab:bench}). Its use is in making derivatives non-zero. (ii)~Single shooting is not enough: the event LP gains between \N{BmHeistLpExactGain}\,\% and \N{BmRollerLpNaiveGain}\,\% in the same budget. (iii)~The exact contact rule gives no measurable gain over the naive rule inside the event LP (Sprint: \N{BmSprintLpExactGain}\,\% against \N{BmSprintLpNaiveGain}\,\%; Roller: \N{BmRollerLpExactGain}\,\% against \N{BmRollerLpNaiveGain}\,\%, nominally in favour of the naive rule). The rule is a correct description of the engine (Section~\ref{sec:multicontact}), but we have no evidence that it improves optimisation. (iv)~The quadratic subproblem is ahead of the LP variant on Sprint (\ci{BmSprintSlpDiff}\,ms). (v)~The hybrid is indistinguishable from either parent on Sprint (\ci{BmSprintHybridDiff}\,ms against \deft{}).
+
+\subsection{A longer budget}
+\label{sec:long}
+
+The ranking above is for one minute of CPU time. We repeated four methods with a budget of \N{LgCpuMin} minutes on \N{LgSeeds} seeds per task (\N{LgRuns} runs). Table~\ref{tab:long} gives the gain after 60\,s and at the end on the same seeds, and the paired difference to \deft{} at the end. With five seeds the intervals are wide.
+
+\begin{table}[t]
+\caption{Small biped with a budget of \N{LgCpuMin} minutes, \N{LgSeeds} seeds per task. Top: gain over the start tape in per cent after 60\,s $\to$ at the end of the budget (means over the same seeds). Bottom: paired difference of the final finish time, method minus \deft{}, in ms with 95\,\% bootstrap interval; positive values mean that \deft{} is faster.}
+\label{tab:long}
+\centering\footnotesize\vskip 3pt
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Method & Sprint & Roller & Hill & Heist\\
+\midrule
+\multicolumn{5}{l}{\emph{Gain over the start tape (\%), 60\,s $\to$ end}}\\
+\lgrow{FD-iLQR}{Ilqr}
+\lgrow{Search, desat.}{DesatSa}
+\lgrow{Event LP, exact rule}{LpExact}
+\lgrow{\deft{}}{Deft}
+\midrule
+\multicolumn{5}{l}{\emph{Final finish time minus \deft{} (ms)}}\\
+\lgdiff{FD-iLQR}{Ilqr}
+\lgdiff{Search, desat.}{DesatSa}
+\lgdiff{Event LP, exact rule}{LpExact}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The ranking depends on the budget.}
+The derivative-based methods are fast and then stop: \deft{} gains almost nothing after the first minute (Sprint \N{LgSprintDeftGainSixty}\,\% $\to$ \N{LgSprintDeftGain}\,\%, Roller \N{LgRollerDeftGainSixty}\,\% $\to$ \N{LgRollerDeftGain}\,\%), and \N{LgEarlyDeft} of \N{LgRunsDeft} \deft{} runs and \N{LgEarlyIlqr} of \N{LgRunsIlqr} FD-iLQR runs terminate before the budget is used because no candidate step improves any more. The search keeps improving (Sprint \N{LgSprintDesatSaGainSixty}\,\% $\to$ \N{LgSprintDesatSaGain}\,\%, Roller \N{LgRollerDesatSaGainSixty}\,\% $\to$ \N{LgRollerDesatSaGain}\,\%). At the end the search is clearly ahead of \deft{} on Roller (\ci{LgRollerDesatSaDiff}\,ms, faster on \N{LgRollerDesatSaFaster} of \N{LgSeeds} seeds). On Sprint and Heist it is nominally ahead and on Hill nominally behind, with intervals that contain zero (\ci{LgSprintDesatSaDiff}, \ci{LgHeistDesatSaDiff} and \ci{LgHillDesatSaDiff}\,ms). The clear lead of \deft{} over the search at one minute on Sprint, Hill and Heist (Table~\ref{tab:diff}) is therefore not present at fifteen minutes. \deft{} reaches a good tape quickly; it does not reach the best tape that a patient search finds.
+
+\subsection{Robustness of the optimised tapes}
+\label{sec:robust}
+
+A tape that sits on event boundaries may fail under small disturbances. We test whether a required clearance $\omega$ of open contacts in Equation~\ref{eq:hinge} makes tapes more robust. For Sprint and Roller we optimise with $\omega$ from 1\,nm to 2\,mm and replay each tape with Gaussian noise on the actions, and with a new random delay sequence, with and without a time-varying LQR; \N{RbTests} test runs in total (\N{RbSeeds} seeds, \N{RbDraws} draws per level). Figure~\ref{fig:robust} shows the share of runs that reach the finish for the tape with the smallest clearance; Figure~\ref{fig:robustfull} in the appendix shows all clearances and their cost in speed.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figures/fig2_robustness_summary.pdf}
+\caption{Robustness of the \deft{} tape (required clearance 1\,nm). Share of runs that reach the finish when the tape is replayed open loop, replayed with a time-varying LQR, and for the policy network in closed loop. (a,\,c)~Gaussian action noise with the original servo-delay sequence. (b,\,d)~A new random servo-delay sequence, without action noise. Bands and whiskers are 95\,\% bootstrap intervals over seeds. All clearances are shown in Figure~\ref{fig:robustfull}.}
+\label{fig:robust}
+\end{figure}
+
+\paragraph{Clearance helps a little and costs speed.}
+On Sprint, open loop, at an action noise of $10^{-3}$\,rad, a clearance of 0.5\,mm raises the share of finishing runs from \N{RbSprintBkNanoNoiseDOpen}\,\% to \N{RbSprintBkHalfMmNoiseDOpen}\,\% (paired difference \ci{RbSprintHalfMmMinusNanoNoiseDOpen} percentage points) and lowers the gain from \N{RbSprintBkNanoGain}\,\% to \N{RbSprintBkHalfMmGain}\,\%. On Roller no benefit of clearance is established (\ci{RbRollerHalfMmMinusNanoNoiseDOpen} points). At a noise of $10^{-2}$\,rad at most \N{RbSprintNoiseEOpenMax}\,\% of open-loop Sprint runs finish at any clearance. A clearance of 2\,mm is not achieved by the optimiser (the summed violation per run is \N{RbSprintBkTwoMmViol}\,mm on Sprint) and removes most of the gain (\N{RbSprintBkTwoMmGain}\,\%). The start tape is itself somewhat more robust than the optimised tape on Sprint (\N{RbSprintStartNoiseDOpen}\,\% against \N{RbSprintBkNanoNoiseDOpen}\,\%; difference \ci{RbSprintStartMinusNanoNoiseDOpen} points).
+
+\paragraph{Feedback helps much more, for a fixed delay sequence.}
+With the time-varying LQR, the Sprint tape at noise $10^{-2}$\,rad finishes in \N{RbSprintBkNanoNoiseELqr}\,\% of runs instead of \N{RbSprintBkNanoNoiseEOpen}\,\%, and the Roller tape at $10^{-3}$\,rad in \N{RbRollerBkNanoNoiseDLqr}\,\% instead of \N{RbRollerBkNanoNoiseDOpen}\,\%. At $10^{-2}$\,rad the LQR fails on Roller as well (\N{RbRollerBkNanoNoiseELqr}\,\%).
+
+\paragraph{New servo delays break the tapes.}
+With a new random delay sequence, no open-loop run finishes, at any clearance and including the start tape (the largest share is \N{RbSprintLagOpenMax}\,\% on Sprint and \N{RbRollerLagOpenMax}\,\% on Roller). With the LQR, between \N{RbSprintLagLqrMin}\,\% and \N{RbSprintLagLqrMax}\,\% of Sprint runs finish, depending on the clearance; on Roller the largest share is \N{RbRollerLagLqrMax}\,\%. The policy network in closed loop finishes in \N{RbSprintStartLagNet}\,\% and \N{RbRollerStartLagNet}\,\% of runs. An optimised tape is thus a solution for one known delay sequence. This is the regime of the benchmark, whose seeds fix the delays, and it is not a regime from which transfer to hardware can be inferred.
+
+\subsection{What the finish rule rewards}
+\label{sec:loopholes}
+
+A time-optimal trajectory may exploit properties of the scoring rule or of the simulator that a designer did not intend \citep{lehman2020surprising}. We changed five such properties one at a time, re-ran \deft{} under the changed rule, and compared finish times (Table~\ref{tab:loop}).
+
+\begin{table}[t]
+\caption{Change of the \deft{} finish time when one property of the simulator or scoring rule is changed, in ms, patched minus original, with 95\,\% bootstrap interval (\N{LhSprintComSeeds} seeds). Positive: the original rule allowed a faster time.}
+\label{tab:loop}
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+Changed property & Sprint & Roller\\
+\midrule
+\lhrow{Finish measured at centre of mass instead of trunk}{Com}
+\lhrow{Limit on trunk tilt at the finish}{Upright}
+\lhrow{Limit on self-collision force}{Self}
+\lhrow{Force ramp at contact onset}{Ramp}
+Analytic cylinder wheels instead of tyre mesh & -- & \ci{LhRollerCylCost}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Only one effect is clearly nonzero in the expected direction: the finish line measures the trunk and not the centre of mass, and trajectories that throw the trunk forward at the line gain \ci{LhSprintComCost}\,ms on Sprint and \ci{LhRollerComCost}\,ms on Roller. The intervals for trunk tilt, self-collision and the force ramp contain zero. Cylinder wheels make the Roller \emph{faster} (\ci{LhRollerCylCost}\,ms), consistent with the facets being an obstacle to the optimiser and not an exploit. Two caveats apply. For some patches the start tape had to be regenerated under the patched rule, so the difference then measures more than the patched property. And the table does not support a statement of the form ``the optimiser exploits five loopholes''; it supports one.
+
+\subsection{Unitree G1 humanoid}
+\label{sec:g1}
+
+To test whether the findings carry beyond one small robot we use the 29-DOF Unitree G1 model distributed with \code{mjlab}, with position actuators, torque limits, an actuation delay of one to three physics steps and the \code{implicitfast} integrator. The model's total mass is 33.3\,kg. The task is a 1.2\,m sprint from standing; a run is invalid if a joint exceeds its speed limit. The start controller is a PPO velocity policy that we trained from scratch, commanded at a speed above its training range that was chosen on development seeds. Table~\ref{tab:g1} and Figure~\ref{fig:g1} give the results for \N{GiSeeds} seeds and \N{GiCpu}\,s CPU.
+
+\begin{table}[t]
+\caption{Unitree G1 sprint, \N{GiSeeds} seeds, \N{GiCpu}\,s CPU. Finish time, gain over the start controller (mean $\pm$ s.e.), paired difference to \deft{} in ms with 95\,\% interval (positive: \deft{} faster), distance of the pelvis ahead of the centre of mass at the finish, and share of valid finishing runs.}
+\label{tab:g1}
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccccc}
+\toprule
+Method & Time (s) & Gain (\%) & Diff.\ (ms) & Pelvis lead (mm) & Valid (\%)\\
+\midrule
+Start controller & \N{GiCtrlTime} & -- & \ci{GiCtrlDiff} & \N{GiCtrlPelvis} & \N{GiCtrlSucc}\\
+\girow{CMA-ES}{Cma}
+\girow{Search, raw}{Sa}
+\girow{Search, desat.}{DesatSa}
+\girow{FD-iLQR}{Ilqr}
+\girow{FD-iLQR, speed rows (control)}{IlqrSpeed}
+\deft{} & \N{GiDeftTime} & \pmse{GiDeftGain}{GiDeftGainSe} & -- & \N{GiDeftPelvis} & \N{GiDeftSucc}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figures/fig3_unitree_g1.pdf}
+\caption{Unitree G1. (a)~Pelvis position at the finish against the clearance of one foot capsule in one step. (b)~Knee velocity after one step against demanded torque relative to the limit, for three step sizes. (c)~Shares of physics steps at the torque limit and of dead action values per joint group for the start controller. (d)~Gain per seed and mean; ``FD-iLQR, speed rows'' is the control \code{fd\_ilqr\_speed}. (e)~Gain over CPU time. (f)~Distance of the pelvis ahead of the centre of mass at the finish.}
+\label{fig:g1}
+\end{figure}
+
+\paragraph{Against standard FD-iLQR.}
+\deft{} gains \N{GiDeftGain}\,\% over the start controller and FD-iLQR \N{GiIlqrGain}\,\%; the paired difference is \ci{GiIlqrDiff}\,ms. Taken alone this looks like a clear success of event handling. It is not, as the control shows.
+
+\paragraph{The control: the same solver with plain central differences.}
+\deft{} differs from FD-iLQR in several ways at once: desaturation, event-preserving differences, event rows, the joint-speed rule as rows, and the solver itself, namely a multiple-shooting subproblem with a step box, a grid over step cost and hinge weight, and acceptance of the best candidate on the true simulator. The control \code{fd\_ilqr\_speed} keeps the solver and the 29 joint-speed rows and removes everything else: it uses plain central differences on the raw tape, no desaturation and no contact, joint-stop or torque-limit rows. Lacking a desaturation window, it bounds the action change by a fixed box of $\pm1$\,rad. It therefore differs from standard FD-iLQR in two respects that we did not separate, the shared solver and the speed rows, and from \deft{} in the event machinery and the box.
+
+The control gains \N{GiIlqrSpeedGain}\,\%. Its paired difference to \deft{} is \ci{GiIlqrSpeedDiff}\,ms, an interval that contains zero; the control is faster on \N{GiIlqrSpeedFaster} of \N{GiSeeds} seeds and slower on \N{GiIlqrSpeedSlower}. Against standard FD-iLQR the control is \ci{GiIlqrMinusSpeed}\,ms faster, on \N{GiIlqrMinusSpeedSeeds} of \N{GiSeeds} seeds. In the means, \N{GiSpeedShare}\,\% of the lead of \deft{} over FD-iLQR is thus already obtained without desaturation, event-preserving differences or event rows. The two methods also progress alike over time (Figure~\ref{fig:g1}e): \N{AtGiIlqrSpeedTen}\,\% and \N{AtGiDeftTen}\,\% after 10\,s, \N{AtGiIlqrSpeedTwenty}\,\% and \N{AtGiDeftTwenty}\,\% after 20\,s; and they complete a similar number of iterations in the budget (\N{GiIlqrSpeedIter} and \N{GiDeftIter}).
+
+\paragraph{Reading.}
+On this model the linearisation with event-preserving differences is far more accurate (Section~\ref{sec:cell}), and yet the optimiser that uses it is not measurably better than one that does not. Saturation plays almost no role here: only \N{DsGiDeadRaw}\,\% of action values are dead and \N{DsGiSatRaw}\,\% of physics steps are at a torque limit, so desaturation has little to remove. Our interpretation, which the experiment does not isolate, is that one-step multiple shooting limits how far a wrong derivative propagates, and that evaluating every candidate of the grid on the true simulator filters out steps that a cliff has spoiled. A residual advantage of event handling of a few milliseconds is compatible with the data, and so is none.
+
+\paragraph{The finish rule.}
+Part of every method's gain comes from the finish rule of Section~\ref{sec:loopholes}: the pelvis is \N{GiCtrlPelvis}\,mm ahead of the centre of mass at the finish for the start controller, \N{GiDeftPelvis}\,mm for \deft{}, \N{GiIlqrSpeedPelvis}\,mm for the control, \N{GiIlqrPelvis}\,mm for FD-iLQR and \N{GiSaPelvis}\,mm for the raw search (Figure~\ref{fig:g1}f). The trajectories lean or fall across the line.
+
+\subsection{Dexterous hands}
+\label{sec:hands}
+
+The last test uses two hand models that rotate a 60\,g sphere (radius 26\,mm) in the palm: the 20-DOF Shadow Hand from MuJoCo Menagerie and the 11-DOF tendon-driven Faive Hand of \citet{toshimitsu2023getting}. The objective is the rotation of the sphere about the vertical axis over 40 control steps of 20\,ms (physics step 2\,ms), with the condition that it remains in the palm after holding the final command for another 0.16\,s. There is no trained policy; the start tape is an open-loop finger gait tuned on four development seeds. A sphere is used rather than an ellipsoid, because ellipsoid contacts in MuJoCo are computed to a tolerance that disturbs finite differences. Budgets are \N{ShCpu}\,s CPU on \N{ShSeeds} seeds (Shadow) and \N{FaSeeds} seeds (Faive).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{../figures/fig5_dexterous_hands.pdf}
+\caption{Dexterous hands; top row Shadow Hand, bottom row Faive Hand. (a,\,e)~Change of the final turn rate against the finger--ball distance in one step. (b,\,f)~Shift of the ball at the end for a 2\,nm displacement across a contact boundary and for the same displacement without a boundary. (c,\,g)~Actuator limits per joint group. (d,\,h)~Rotation gained over the start gait per seed and mean; ``FD, same solver'' is the control \code{fd\_ms}.}
+\label{fig:hands}
+\end{figure}
+
+\paragraph{Event structure.}
+A 2\,nm displacement across a contact boundary shifts the ball at the end of the run by a median of \N{AnShJumpMedian}\,mm on the Shadow Hand (\N{AnShOnsets} onsets) and \N{AnFaJumpMedian}\,mm on the Faive Hand (\N{AnFaOnsets} of \N{AnFaOnsetsAll} onsets with a valid control). The control, the same displacement without a boundary, gives \N{AnShControlMedian}\,mm and \N{AnFaControlMedian}\,mm. The ratio is about \N{AnShRatio} on the Shadow Hand and about \N{AnFaRatio} on the Faive Hand. On the Shadow Hand the system is very sensitive everywhere; the cut through a contact onset in Figure~\ref{fig:hands}(a) is jagged, and we do not describe it as a single clean cliff. On the Shadow Hand the start gait reaches \code{ctrlrange} but never \code{forcerange} (\N{DsShForceRaw}\,\% of steps); on the Faive Hand \N{DsFaCtrlRaw}\,\% of commands are outside \code{ctrlrange} and \N{DsFaForceRaw}\,\% of steps are at the force limit.
+
+\begin{table}[t]
+\caption{Dexterous hands: rotation gained over the start gait in degrees (mean $\pm$ s.e.) and paired difference to \deft{} with 95\,\% interval (method minus \deft{}; negative: \deft{} better). Shadow Hand \N{ShSeeds} seeds, Faive Hand \N{FaSeeds} seeds, \N{ShCpu}\,s CPU.}
+\label{tab:hands}
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Shadow Hand (20 DOF)} & \multicolumn{2}{c}{Faive Hand (11 DOF)}\\
+Method & Gain ($^\circ$) & Diff.\ ($^\circ$) & Gain ($^\circ$) & Diff.\ ($^\circ$)\\
+\midrule
+\handrow{CMA-ES}{Cma}
+\handrow{Search, raw}{Sa}
+\handrow{Search, desat.}{DesatSa}
+\handrow{FD-iLQR}{Ilqr}
+\handrow{FD, same solver (control)}{FdMs}
+\handrow{iLQR, desat.}{DesatIlqr}
+\deft{} & \pmse{ShDeftGain}{ShDeftGainSe} & -- & \pmse{FaDeftGain}{FaDeftGainSe} & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results.}
+On the Shadow Hand \deft{} has the largest mean gain, \N{ShDeftGain}$^\circ$, ahead of CMA-ES with \N{ShCmaGain}$^\circ$; the difference to CMA-ES is inconclusive (\ci{ShCmaDiff}$^\circ$), while the intervals of the differences to the five other methods exclude zero (Table~\ref{tab:hands}). On the Faive Hand the raw search is ahead with \N{FaSaGain}$^\circ$ against \N{FaDeftGain}$^\circ$ for \deft{}; the interval of the difference, \ci{FaSaDiff}$^\circ$, just contains zero. The search on the desaturated tape (\N{FaDesatSaGain}$^\circ$) and the control described next (\N{FaFdMsGain}$^\circ$) are also nominally ahead of \deft{} there.
+
+\paragraph{The control: the same solver with plain central differences.}
+As on the G1, \deft{} differs from FD-iLQR in the solver structure as well as in desaturation, differences and event rows. The control \code{fd\_ms} keeps the loop, the subproblem, the grid over the step cost and the line search on the true simulator, and removes the rest: plain central differences on the raw tape, no desaturation, no rows, and a fixed $\pm1$\,rad box on the command change.
+
+On the Shadow Hand the control gains \N{ShFdMsGain}$^\circ$. \deft{} is ahead of it by \N{ShDeftMinusFdMs}$^\circ$ in the mean; the paired difference control minus \deft{} is \ci{ShFdMsDiff}$^\circ$, an interval that excludes zero narrowly and is not corrected for multiple comparisons, and the control is better on \N{ShFdMsBetter} of \N{ShSeeds} seeds. Against FD-iLQR the control is \ci{ShFdMsMinusIlqr}$^\circ$ ahead, an interval that includes zero. In the means, \N{ShSolverShare}\,\% of the lead of \deft{} over FD-iLQR (\N{ShDeftMinusIlqr}$^\circ$) is obtained by the solver structure alone and the remaining \N{ShDeftMinusFdMs}$^\circ$ by desaturation, event-preserving differences and event rows together. After 30\,s the two are level (\N{ShAtFdMsThirty}$^\circ$ and \N{ShAtDeftThirty}$^\circ$); the gap opens in the last third of the budget. Note that the \N{ChShTwentyFourEvent}\,\% chained prediction error of Section~\ref{sec:cell} applies to multiplying 24 step Jacobians in single shooting, whereas \deft{} uses only single-step Jacobians in Equations~\ref{eq:dyn}--\ref{eq:hinge}.
+
+On the Faive Hand the control gains \N{FaFdMsGain}$^\circ$ against \N{FaDeftGain}$^\circ$ for \deft{}. The paired difference is \ci{FaFdMsDiff}$^\circ$ (inconclusive); the control is better on \N{FaFdMsBetter} of \N{FaSeeds} seeds, and its mean lead rests on few seeds (the median of the paired difference \deft{} minus control is \N{FaDeftMinusFdMsMedian}$^\circ$). The difference of the control to FD-iLQR, \ci{FaFdMsMinusIlqr}$^\circ$, is inconclusive as well. On this hand the experiment shows no benefit of event handling.
+
+The control completes about twice as many iterations in the same budget (\N{ShFdMsIter} against \N{ShDeftIter} on the Shadow Hand, \N{FaFdMsIter} against \N{FaDeftIter} on the Faive Hand), because its differences are cheaper. The comparison therefore measures benefit and cost of the event machinery together, which is the relevant quantity under a fixed CPU budget but does not say what the event machinery would be worth per iteration.
+
+\paragraph{Desaturation without event rows hurts on the Faive Hand.}
+iLQR on the desaturated tape gains \N{FaDesatIlqrGain}$^\circ$ on the Faive Hand, against \N{FaIlqrGain}$^\circ$ for plain FD-iLQR and \N{FaDeftGain}$^\circ$ for \deft{}; the difference to \deft{} is \ci{FaDesatIlqrDiff}$^\circ$. With about a third of the commands at a limit, one-sided derivatives at the limits without event rows produce steps that the true system does not follow. On single seeds the order can be reversed. We read this ablation narrowly: if the tape is desaturated on this model, the event rows are needed. It does not show that desaturation is needed, since the two derivative-based methods that work on the raw tape, FD-iLQR and the control, do at least as well as \deft{} in the mean.
+
+\section{Limitations}
+\label{sec:limitations}
+
+\begin{itemize}
+\item \textbf{Scope of the empirical claims and of the controls.} There is no general superiority of \deft{}. Against a control with the same solver and no event handling, its lead is inconclusive on the G1 (the control reproduces \N{GiSpeedShare}\,\% of the lead over FD-iLQR) and absent on the Faive Hand (the control is nominally ahead); on the Shadow Hand the uncorrected interval excludes zero only narrowly. \deft{} is behind random search on Roller and, by the means, on the Faive Hand; it is indistinguishable from FD-iLQR on Sprint and Hill; its advantages over FD-iLQR on Heist and Roller are small, with intervals that exclude zero only narrowly; its lead over CMA-ES on the Shadow Hand is inconclusive. The controls exist on the G1 and on both hands but not on the small biped, so the share of the solver structure there is unknown. They are not clean single-factor ablations: the G1 control differs from FD-iLQR in the solver and in the speed rows, both controls replace the desaturation window by a fixed $\pm1$\,rad box, and on the hands the control completes about twice as many iterations, so benefit and cost of event handling are measured together. The exact contact rule did not improve optimisation in the one place where we tested it in isolation. CMA-ES and the search use default or lightly tuned parameters; predictive sampling with spline parameterisation \citep{howell2022predictive} and augmented-Lagrangian or contact-implicit solvers \citep{howell2019altro,posa2014direct} were not run.
+\item \textbf{Compute budget and start trajectories.} The main comparison is for \N{BmCpu}\,s (biped, G1) and \N{ShCpu}\,s (hands) of CPU time. With \N{LgCpuMin} minutes on the biped the search catches up and is clearly ahead on Roller (Section~\ref{sec:long}); that run has only \N{LgSeeds} seeds per task and was not repeated for the G1 or the hands. Results may also depend on the starts: the Roller policy is PPO followed by an evolution strategy, the hands start from a hand-tuned open-loop gait, and the G1 controller is commanded outside its training range.
+\item \textbf{Open-loop regime, delays and hardware.} The optimised tapes are open-loop action sequences. On the biped they fail under a new servo-delay sequence (Section~\ref{sec:robust}), and Proposition~\ref{prop:desat} requires a delay sequence that does not depend on the state; the hand models have no delay stream. Nothing here was run on hardware, and we make no claim about transfer.
+\item \textbf{Simulator and scoring-rule specifics.} The contact events we measure are events of MuJoCo's soft model: with the default contact parameters, feet and wheels of the small biped penetrate the ground by several millimetres in the start tapes. The contact rules of Section~\ref{sec:multicontact} are those of MuJoCo~\N{CfMujoco} and may change. Part of all reported gains on the biped and the G1 comes from moving the trunk or pelvis ahead of the centre of mass at the finish (Sections~\ref{sec:loopholes} and~\ref{sec:g1}); they are gains under the benchmark's rule, not gains in running speed. In the loophole table the start tape was regenerated for some patches, which confounds the measured difference.
+\item \textbf{Statistical and modelling assumptions.} Intervals are per comparison and uncorrected; the numbers of seeds are \N{BmSeeds}, \N{GiSeeds}, \N{ShSeeds} and \N{FaSeeds}. Smoothness inside an event cell is assumed, not shown: the active set of the contact solver is not part of the recorded signature, and on the Shadow Hand the chained linearisation has a median error of \N{ChShTwentyFourEvent}\,\% over 24 steps. Desaturation can leave dead values when the readers of one action value saturate on opposite sides (Section~\ref{sec:desat}); this did not occur in our data but is not excluded.
+\end{itemize}
+
+\section{Conclusion}
+
+Do contact cliffs break local trajectory optimisation? They break local \emph{models}: in MuJoCo at a 5\,ms step the outcome of a trajectory is discontinuous in the state at contact onset, because the reference damping of the soft constraint is switched on with the contact; the force jump is independent of the step size and its effect on the state is proportional to it. Actuator force limits under implicit integration add a second discontinuity, and saturation behind a delay ring makes a large share of the action values of trained policies dead. These can be handled exactly: dead values are projected to the edge of the linear range without changing the trajectory, and differences that keep the event pattern give linearisations that are accurate over tens of steps where central differences can be wrong by orders of magnitude.
+
+They do not, in our experiments, break local \emph{optimisers} to the same degree. A multiple-shooting SQP with a parameter grid and a line search on the true simulator does about as well with plain central differences as with the full event machinery on a 29-DOF humanoid. The same holds on a tendon-driven hand; on the 20-DOF Shadow Hand the event machinery keeps a lead of \N{ShDeftMinusFdMs}$^\circ$ over the same solver without it, by a narrow margin. Where the tape is desaturated the event rows are needed; where events are dense, and when more time is available, derivative-free search is ahead. We consider the measurements of Section~\ref{sec:anatomy}, the invariance result and the control experiments more durable than any ranking of optimisers, which depends on budget, start and task.
+
+\subsubsection*{Broader impact statement}
+The work concerns optimisation in simulation. It shows that optimised open-loop sequences exploit properties of a scoring rule and are not robust; anyone who would deploy such sequences on hardware should expect failure and possible damage to the robot.
+
+\ifanonymous
+\subsubsection*{Use of language models}
+The author conceived the study, directed the experimental design and control ablations, verified the results, manually checked every bibliographic reference against Crossref and arXiv, and assumes full responsibility for all content. Large language model agents were used under the author's direction for software implementation, experiment execution, manuscript drafting, and internal code checking; every number in the text and tables is inserted programmatically from the result files.
+\else
+\subsubsection*{Acknowledgments}
+We thank Pollen Robotics for the Microduck robot and the public Microduck Arena, and the participants whose model cards are cited in Section~\ref{sec:related} for documenting their methods openly. The author conceived the study, directed the experimental design and control ablations, verified the results, manually checked every bibliographic reference against Crossref and arXiv, and assumes full responsibility for all content. Large language model agents were used under the author's direction for software implementation, experiment execution, manuscript drafting, and internal code checking; every number in the text and tables is inserted programmatically from the result files.
+\fi
+
+\bibliography{references}
+\bibliographystyle{tmlr}
+
+\clearpage
+\appendix
+\section{Robustness for all required clearances}
+\label{app:robust}
+
+Figure~\ref{fig:robust} in Section~\ref{sec:robust} reports the robustness of \deft{} tapes for the smallest open-contact clearance ($\omega=1$\,nm). Figure~\ref{fig:robustfull} gives the complete results across all five tested clearances ($1$\,nm, $10\,\mu$m, $0.1$\,mm, $0.5$\,mm and $2$\,mm) on Sprint and Roller under Gaussian action noise and new random servo-delay sequences, together with the corresponding speed--robustness trade-off.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{../figures/fig2_robustness.pdf}
+\caption{Robustness of \deft{} tapes optimised with five required clearances of open contacts. Share of runs that reach the finish under action noise and under new servo delays, replayed open loop (a,\,d) and with a time-varying LQR (b,\,e); the dashed line is the policy network in closed loop. (c,\,f)~Gain over the start tape for each clearance.}
+\label{fig:robustfull}
+\end{figure}
+
+\end{document}
