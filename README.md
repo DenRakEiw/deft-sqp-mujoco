@@ -2,7 +2,10 @@
 ### Non-Smoothness Anatomy, Exact Desaturation, and Event-Feasible SQP in MuJoCo
 
 **Author:** Dennis Peter Schöneberg ([`@DenRakEiw`](https://huggingface.co/DenRakEiw))  
-**Paper (PDF):** [`paper/main_preprint.pdf`](paper/main_preprint.pdf) · **Showreel (1080p MP4):** [`showreel/deft_sqp_showcase.mp4`](showreel/deft_sqp_showcase.mp4) · **Code & Weights License:** `Apache-2.0` · **Paper & Media License:** `CC-BY-4.0`
+**Paper (PDF):** [`paper/main_preprint.pdf`](paper/main_preprint.pdf) · **YouTube Showreel:** [**Watch in 1080p on YouTube**](https://www.youtube.com/watch?v=QcB-DmFSXFo) · **MP4 File:** [`showreel/deft_sqp_showcase.mp4`](showreel/deft_sqp_showcase.mp4) · **Code & Weights License:** `Apache-2.0` · **Paper & Media License:** `CC-BY-4.0`
+
+[![Watch the 1080p Split-Screen Telemetry Showreel on YouTube](figures/youtube_preview.png)](https://www.youtube.com/watch?v=QcB-DmFSXFo)
+*Click above to watch the 49-second 1080p split-screen slow-motion & live telemetry showcase on YouTube (Microduck Sprint & Roller, 29-DOF Unitree G1 Humanoid, 11-DOF Faive Hand P0, and 20-DOF Shadow Hand).*
 
 ---
 
