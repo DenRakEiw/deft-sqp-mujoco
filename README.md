@@ -3,6 +3,7 @@
 
 [![Zenodo](https://img.shields.io/badge/Zenodo-Record_25705811-1682D4?logo=zenodo)](https://zenodo.org/records/25705811)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25705811-blue)](https://doi.org/10.5281/zenodo.25705811)
+[![Hugging Face Dataset](https://img.shields.io/badge/Hugging_Face-Dataset_%26_Tapes-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/datasets/DenRakEiw/deft-sqp-mujoco)
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF_(v2)-red)](paper/main_preprint.pdf)
 [![YouTube Showreel](https://img.shields.io/badge/YouTube-1080p_Showreel-FF0000?logo=youtube)](https://www.youtube.com/watch?v=QcB-DmFSXFo)
 [![MuJoCo Upstream PR](https://img.shields.io/badge/MuJoCo_PR-%234240-orange?logo=github)](https://github.com/google-deepmind/mujoco/pull/4240)
@@ -10,7 +11,7 @@
 [![License: CC BY 4.0](https://img.shields.io/badge/Paper_%26_Media-CC_BY_4.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
 
 **Author:** Dennis Peter Schöneberg ([`@DenRakEiw`](https://huggingface.co/DenRakEiw))  
-**Zenodo Preprint:** [`zenodo.org/records/25705811`](https://zenodo.org/records/25705811) · **DOI:** [`10.5281/zenodo.25705811`](https://doi.org/10.5281/zenodo.25705811) · **Paper (PDF):** [`paper/main_preprint.pdf`](paper/main_preprint.pdf) · **YouTube Showreel:** [**Watch in 1080p on YouTube**](https://www.youtube.com/watch?v=QcB-DmFSXFo) · **MP4 File:** [`showreel/deft_sqp_showcase.mp4`](showreel/deft_sqp_showcase.mp4)
+**Zenodo Preprint:** [`zenodo.org/records/25705811`](https://zenodo.org/records/25705811) · **DOI:** [`10.5281/zenodo.25705811`](https://doi.org/10.5281/zenodo.25705811) · **Hugging Face Hub:** [`DenRakEiw/deft-sqp-mujoco`](https://huggingface.co/datasets/DenRakEiw/deft-sqp-mujoco) · **Paper (PDF):** [`paper/main_preprint.pdf`](paper/main_preprint.pdf) · **YouTube Showreel:** [**Watch in 1080p on YouTube**](https://www.youtube.com/watch?v=QcB-DmFSXFo)
 
 [![Watch the 1080p Split-Screen Telemetry Showreel on YouTube](figures/youtube_preview.png)](https://www.youtube.com/watch?v=QcB-DmFSXFo)
 *Click above to watch the 49-second 1080p split-screen slow-motion & live telemetry showcase on YouTube (Microduck Sprint & Roller, 29-DOF Unitree G1 Humanoid, 11-DOF Faive Hand P0, and 20-DOF Shadow Hand).*
