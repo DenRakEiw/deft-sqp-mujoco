@@ -2,7 +2,7 @@
 ### Contact Non-Smoothness, Exact Desaturation, and Event-Aware SQP in MuJoCo
 
 [![Zenodo](https://img.shields.io/badge/Zenodo-Record_25705811-1682D4?logo=zenodo)](https://zenodo.org/records/25705811)
-[![DOI](https://img.shields.io/badge/DOI-10.6084%2Fm9.figshare.35495011-blue)](https://doi.org/10.6084/m9.figshare.35495011)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25705811-blue)](https://doi.org/10.5281/zenodo.25705811)
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF_(v2)-red)](paper/main_preprint.pdf)
 [![YouTube Showreel](https://img.shields.io/badge/YouTube-1080p_Showreel-FF0000?logo=youtube)](https://www.youtube.com/watch?v=QcB-DmFSXFo)
 [![MuJoCo Upstream PR](https://img.shields.io/badge/MuJoCo_PR-%234240-orange?logo=github)](https://github.com/google-deepmind/mujoco/pull/4240)
@@ -10,7 +10,7 @@
 [![License: CC BY 4.0](https://img.shields.io/badge/Paper_%26_Media-CC_BY_4.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
 
 **Author:** Dennis Peter Schöneberg ([`@DenRakEiw`](https://huggingface.co/DenRakEiw))  
-**Zenodo Preprint:** [`zenodo.org/records/25705811`](https://zenodo.org/records/25705811) · **DOI:** [`10.6084/m9.figshare.35495011`](https://doi.org/10.6084/m9.figshare.35495011) · **Paper (PDF):** [`paper/main_preprint.pdf`](paper/main_preprint.pdf) · **YouTube Showreel:** [**Watch in 1080p on YouTube**](https://www.youtube.com/watch?v=QcB-DmFSXFo) · **MP4 File:** [`showreel/deft_sqp_showcase.mp4`](showreel/deft_sqp_showcase.mp4)
+**Zenodo Preprint:** [`zenodo.org/records/25705811`](https://zenodo.org/records/25705811) · **DOI:** [`10.5281/zenodo.25705811`](https://doi.org/10.5281/zenodo.25705811) · **Paper (PDF):** [`paper/main_preprint.pdf`](paper/main_preprint.pdf) · **YouTube Showreel:** [**Watch in 1080p on YouTube**](https://www.youtube.com/watch?v=QcB-DmFSXFo) · **MP4 File:** [`showreel/deft_sqp_showcase.mp4`](showreel/deft_sqp_showcase.mp4)
 
 [![Watch the 1080p Split-Screen Telemetry Showreel on YouTube](figures/youtube_preview.png)](https://www.youtube.com/watch?v=QcB-DmFSXFo)
 *Click above to watch the 49-second 1080p split-screen slow-motion & live telemetry showcase on YouTube (Microduck Sprint & Roller, 29-DOF Unitree G1 Humanoid, 11-DOF Faive Hand P0, and 20-DOF Shadow Hand).*
@@ -123,9 +123,9 @@ python scripts/make_manifest.py && python scripts/make_manifest.py check
   author  = {Sch{\"o}neberg, Dennis Peter},
   title   = {When Better Local Models Do Not Yield Better Trajectories: Contact Non-Smoothness, Exact Desaturation, and Event-Aware {SQP} in {MuJoCo}},
   year    = {2026},
-  doi     = {10.6084/m9.figshare.35495011},
+  doi     = {10.5281/zenodo.25705811},
   url     = {https://zenodo.org/records/25705811},
-  note    = {Preprint (v2) archived on Zenodo and Figshare. Code, data, action tapes and videos: https://github.com/DenRakEiw/deft-sqp-mujoco}
+  note    = {Preprint (v2) archived on CERN Zenodo. Code, data, action tapes and videos: https://github.com/DenRakEiw/deft-sqp-mujoco}
 }
 ```
 
