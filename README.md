@@ -10,7 +10,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/Code_%26_Weights-Apache_2.0-green)](LICENSE)
 [![License: CC BY 4.0](https://img.shields.io/badge/Paper_%26_Media-CC_BY_4.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
 
-**Author:** Dennis Peter Schöneberg ([`@DenRakEiw`](https://huggingface.co/DenRakEiw))  
+**Author:** Dennis Peter Schöneberg ([`@DenRakEiw`](https://huggingface.co/DenRakEiw) · [ORCID `0009-0002-4087-539X`](https://orcid.org/0009-0002-4087-539X))  
 **Zenodo Preprint:** [`zenodo.org/records/25705811`](https://zenodo.org/records/25705811) · **DOI:** [`10.5281/zenodo.25705811`](https://doi.org/10.5281/zenodo.25705811) · **Hugging Face Hub:** [`DenRakEiw/deft-sqp-mujoco`](https://huggingface.co/datasets/DenRakEiw/deft-sqp-mujoco) · **Paper (PDF):** [`paper/main_preprint.pdf`](paper/main_preprint.pdf) · **YouTube Showreel:** [**Watch in 1080p on YouTube**](https://www.youtube.com/watch?v=QcB-DmFSXFo)
 
 [![Watch the 1080p Split-Screen Telemetry Showreel on YouTube](figures/youtube_preview.png)](https://www.youtube.com/watch?v=QcB-DmFSXFo)
