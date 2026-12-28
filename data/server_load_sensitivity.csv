@@ -1,0 +1,16 @@
+family,table,task,method,control,unit,all_seeds,all_advantage_mean,all_advantage_lo,all_advantage_hi,all_p_raw,calm_seeds,calm_advantage_mean,calm_advantage_lo,calm_advantage_hi,calm_p_raw
+primary,table1,sprint-2m,ms_sqp,fd_ms,ms,30,1.08667,-5.08075,7.87873,0.755462,13,6.51923,-2.83792,16.6755,0.246988
+primary,table1,roller-sprint-2m,ms_sqp,fd_ms,ms,30,3.59233,-0.0956833,7.41667,0.0691465,19,4.17,1.19576,7.51528,0.0141993
+primary,table1,hill-climb-1m5,ms_sqp,fd_ms,ms,30,2.91657,-2.87741,8.33796,0.324734,17,5.52924,-1.9342,12.7242,0.169092
+primary,table1,sock-heist-6m,ms_sqp,fd_ms,ms,30,-9.33633,-15.7335,-2.81246,0.00749963,17,-3.91529,-11.9506,4.61488,0.377781
+primary,table3_unitree_g1,g1,ms_sqp,fd_ilqr_speed,ms,20,-28.8769,-38.8223,-18.4415,9.9995e-05,9,-33.3573,-48.4401,-14.851,0.0167492
+primary,table4_shadow_hand,shadow,ms_sqp,fd_ms,deg,20,-14.0766,-26.0516,-3.26525,0.0260987,8,-18.3126,-33.3936,-2.72975,0.0857457
+primary,table4b_faive_hand,faive,ms_sqp,fd_ms,deg,15,-33.5984,-68.5986,-5.62377,0.0334983,3,9.04133,-29.494,61.96,1
+hybrid,table1,sprint-2m,deft_then_sa,fd_ms_then_sa,ms,30,-9.62967,-14.8394,-4.67477,0.000749963,13,-5.55,-13.8962,1.66927,0.223739
+hybrid,table1,roller-sprint-2m,deft_then_sa,fd_ms_then_sa,ms,30,-5.122,-10.7874,-0.660983,0.0340983,16,-0.85375,-4.89814,3.24383,0.683716
+hybrid,table1,hill-climb-1m5,deft_then_sa,fd_ms_then_sa,ms,30,-2.99757,-8.04152,1.78335,0.251937,18,-1.53728,-8.34508,4.61451,0.667267
+hybrid,table1,sock-heist-6m,deft_then_sa,fd_ms_then_sa,ms,30,-22.2843,-28.0061,-16.5403,4.99975e-05,17,-15.2959,-21.5454,-8.82997,0.000699965
+hybrid,table1_long,sprint-2m,deft_then_sa,fd_ms_then_sa,ms,15,-3.01733,-8.6567,2.62963,0.336683,13,-3.45462,-8.70781,1.53387,0.230588
+hybrid,table1_long,roller-sprint-2m,deft_then_sa,fd_ms_then_sa,ms,15,-7.67267,-14.141,-2.19133,0.0157492,13,-6.28308,-13.3293,-0.505327,0.0675466
+hybrid,table1_long,hill-climb-1m5,deft_then_sa,fd_ms_then_sa,ms,15,-3.29013,-10.7396,3.83517,0.40358,11,-2.53209,-9.78011,4.98507,0.478776
+hybrid,table1_long,sock-heist-6m,deft_then_sa,fd_ms_then_sa,ms,15,-7.58733,-16.9153,1.6685,0.148443,13,-4.14769,-13.297,4.98173,0.387431

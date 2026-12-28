@@ -16,9 +16,9 @@ def bars(ax, groups, series, title, loc="lower right"):
     ax.margins(x=.14); ax.set_yticks(range(len(groups)), groups); ax.invert_yaxis(); ax.grid(axis="y", visible=False); ax.set_xlabel("share (%)"); ax.set_title(title); ax.legend(loc=loc, fontsize=6)
 def dots(ax, g, yl, title, fmt, LAB=LAB):
     rng = np.random.default_rng(0)
-    for i, k in enumerate(LAB): y = np.array(g[k]); ax.plot(i + rng.uniform(-.16, .16, len(y)), y, "o", ms=3, color=C[0], alpha=.45, mew=0); m, s = ms(y); ax.errorbar(i, m, s, fmt="_", ms=16, mew=2, color=INK, lw=1); ax.text(i + .26, m, format(m, fmt), va="center", fontsize=7)
-    ax.set_xticks(range(len(LAB)), LAB.values(), fontsize=6); ax.grid(axis="x", visible=False); ax.set_ylabel(yl); ax.set_title(title); ax.set_ylim(min(0, ax.get_ylim()[0])); ax.set_xlim(-.5, len(LAB) - .3)
-LAB2 = {"raw_cma": "CMA-ES", "raw_sa": "search,\nraw", "desat_sa": "search,\ndesat.", "fd_ilqr": "FD-\niLQR", "fd_ms": "FD, same\nsolver", "desat_ilqr": "iLQR,\ndesat.", "ms_sqp": "DEFT-\nSQP\n(ours)"}
+    for i, k in enumerate(LAB): y = np.array(g[k]); ax.plot(i + rng.uniform(-.16, .16, len(y)), y, "o", ms=3, color=C[0], alpha=.45, mew=0); m, s = ms(y); ax.errorbar(i, m, s, fmt="_", ms=16, mew=2, color=INK, lw=1); ax.annotate(format(m, fmt), (i, y.max()), xytext=(0, 3), textcoords="offset points", ha="center", va="bottom", fontsize=7)
+    ax.set_xticks(range(len(LAB)), LAB.values(), fontsize=5.4); ax.grid(axis="x", visible=False); ax.set_ylabel(yl); ax.set_title(title); ax.set_ylim(min(0, ax.get_ylim()[0]), ax.get_ylim()[1] * 1.06); ax.set_xlim(-.5, len(LAB) - .5)
+LAB2 = {"raw_cma": "CMA-\nES", "raw_sa": "search\nraw", "desat_sa": "search\ndesat.", "spline_ps": "spline\nsampl.", "spline_cma": "spline\nCMA-\nES", "fd_ilqr": "FD-\niLQR", "fd_ms": "FD,\nsame\nsolver", "desat_ilqr": "iLQR\ndesat.", "ms_sqp": "DEFT-\nSQP"}
 SHADOW = dict(tag="shadow", tab="table4_shadow_hand", name="Shadow Hand", GR={"wrist": "WR", "thumb": "TH", "spread (J4, J5)": "FJ4|LFJ5", "flexion (J3)": "FJ3", "tendon (J0)": "J0"})
 FAIVE = dict(tag="faive", tab="table4b_faive_hand", name="Faive Hand", GR={"thumb base": "thumb_base", "thumb curl": "thumb_pp2mp", "finger base": "root2(index|middle|ring|pinky)", "finger curl": "(index|middle|ring|pinky)_pp2mp"})
 def strips(ax, y, z, title):

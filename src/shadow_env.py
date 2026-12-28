@@ -8,6 +8,7 @@ the last moment). A ball and not an ellipsoid, because MuJoCo solves sphere cont
 Same interface as env_wrap.Problem: `v` is the quantity that the solvers minimise, here V0 - angle in degrees (V0 only keeps v positive)."""
 import dataclasses, functools, os
 import numpy as np, mujoco
+import sim_count; sim_count.install()
 MENAGERIE = os.environ.get("MENAGERIE_DIR", "/mnt/h/earth/microduck/hand_pilot/mujoco_menagerie"); XML = MENAGERIE + "/shadow_hand/right_hand.xml"
 NU, DEC, DT, T = 20, 10, .002, 40; V0 = 1000.; MARGIN = .004
 RADIUS = .026; HOLD = 8; MASS = .060; START = (.33, .0, .055)              # radius (m), hold steps, mass (kg), start position of the object (m)
@@ -90,6 +91,7 @@ class Problem:
         if s.bad(d) or not s.held(d): return Result("dropped", None, T, 9.9)
         return Result("finish", V0 - float(np.rad2deg(x)), T, float(np.rad2deg(x)))
     def keep(s, a, t0=0): return s.roll(a, t0, keep=True)
+    def counted(s): return sim_count.work()
 
 def desat_bounds(P, a):
     """per value the range outside which it has no effect: in every physics step the force is clip(kp clip(u, ctrlrange) + bias, forcerange), constant below lo_k and above hi_k; the union of the active

@@ -8,7 +8,7 @@ os.environ.setdefault("MUJOCO_GL", "egl")
 from render_showreel import *
 T_ = mujoco.mjtGeom; TASK = {"g1": "Unitree G1 sprint start 1.2 m", "faive": "Faive Hand P0 ball spin", "shadow": "Shadow Hand ball spin", **NAME}
 TAB = {"g1": "table3_unitree_g1", "faive": "table4b_faive_hand", "shadow": "table4_shadow_hand"}; RAW = {"g1": "table3_ppo", "faive": "table4b", "shadow": "table4"}
-METHOD = dict(raw_cma="CMA-ES", raw_sa="random search", desat_sa="search, desaturated", fd_ilqr="FD-iLQR", fd_ilqr_speed="FD-iLQR, speed rows", fd_ms="FD, same solver", desat_ilqr="iLQR, desaturated", ilqr_then_lp="iLQR + LP", ms_slp="shooting LP", event_lp_naive="event LP, naive", event_lp_exact="event LP")
+METHOD = dict(raw_cma="CMA-ES", raw_sa="random search", desat_sa="search, desaturated", fd_ilqr="FD-iLQR", fd_ilqr_speed="FD-iLQR, speed rows", fd_ms="FD, same solver", spline_ps="spline sampling", spline_cma="spline CMA-ES", fd_ms_then_sa="FD + search", desat_ilqr="iLQR, desaturated", ilqr_then_lp="iLQR + LP", ms_slp="shooting LP", event_lp_naive="event LP, naive", event_lp_exact="event LP")
 rows_of = lambda f: list(csv.DictReader(open(f"{ROOT}/data/{f}.csv")))
 class Side: pass
 
@@ -92,7 +92,7 @@ def split(task, seed, write, only=None):
         im = acc.copy(); g = ImageDraw.Draw(im)
         for j, r in enumerate(R):
             u = min(t, r.T - 1); d.qpos[:] = r.q[u]; mujoco.mj_kinematics(m, d); mujoco.mj_comPos(m, d); mujoco.mj_camlight(m, d); mujoco.mj_tendon(m, d); cam.lookat[:] = cv["look"](r.q[u]); ren.update_scene(d, cam, opt); x0 = j * (WID // 2 + 6); im.paste(Image.fromarray(ren.render()), (x0, 58)); tx = dict(font=F(28, True), fill=INK, stroke_width=2, stroke_fill=BG)
-            g.rectangle((x0, 58, x0 + half, 62), fill=COL[j]); g.text((x0 + 20, 74), o["left"] if j == 0 else "DEFT-SQP (ours)", **tx)
+            g.rectangle((x0, 58, x0 + half, 62), fill=COL[j]); g.text((x0 + 20, 74), o["left"] if j == 0 else "DEFT-SQP", **tx)
             clock = f"{min(t, r.end) * dt:.2f} s   {r.ang[u]:.0f}°" if spin else f"{r.end * dt:.3f} s  finish" if t >= r.end else f"{t * dt:.3f} s"; g.text((x0 + half - 20, 74), clock, anchor="ra", **tx)
             g.rectangle((x0 + 20, 58 + VH - 26, x0 + half - 20, 58 + VH - 18), fill=GRID); g.rectangle((x0 + 20, 58 + VH - 26, x0 + 20 + (half - 40) * float(r.frac[u]), 58 + VH - 18), fill=COL[j])
             for i, (_, k, _, _, fm) in enumerate(rows): v = getattr(r, k)[u]; g.text((1540 + 200 * j, y0 + i * h + 22), fm.format(v) if isinstance(fm, str) else fm(v), font=F(20, True), fill=INK)
@@ -105,10 +105,10 @@ def card(write, only=None, sec=6):
     """closing table: mean gain of every task, also where another method is better"""
     im = Image.new("RGB", (WID, HEI), BG); g = ImageDraw.Draw(im); g.text((160, 90), "Mean gain over the start controller, all seeds", font=F(40, True), fill=INK); g.text((160, 150), "Same CPU time for every method: 60 s per run (robots), 45 s per run (hands)", font=F(22), fill=INK2); xs = (160, 700, 900, 1200)
     for x, t, c in zip(xs, ("Task", "Seeds", "DEFT-SQP", "Best other method"), (INK2, INK2, COL[1], INK2)): g.text((x, 235), t, font=F(24, True), fill=c)
-    ks = (*NAME, "g1", "shadow", "faive"); win = ", ".join(TASK[k] for k in ks if secured(k)) or "no task"
+    ks = (*NAME, "g1", "shadow", "faive"); win = ", ".join(TASK[k] for k in ks if secured(k))
     for i, k in enumerate(ks):
         a, nm, b, n, un = summary(k); y = 295 + 88 * i; g.line((160, y - 14, 1760, y - 14), fill=GRID); f = (lambda v: f"+{v:.0f}°") if un == "°" else (lambda v: f"{v:.2f} %"); g.text((xs[0], y + 8), TASK[k], font=F(26), fill=INK); g.text((xs[1], y + 8), n, font=F(26), fill=INK2); g.text((xs[2], y + 6), f(a), font=F(28, a > b), fill=INK); g.text((xs[3], y + 6), f(b), font=F(28, b > a), fill=INK); g.text((xs[3] + 170, y + 10), nm, font=F(24), fill=INK2)
-    g.text((160, 930), f"Bold: larger mean. At this CPU time DEFT-SQP is clearly ahead of every other method (95 % interval, paired over seeds) only on: {win}.", font=F(20), fill=INK2)
+    g.text((160, 930), "Bold: larger mean. At this CPU time DEFT-SQP is " + (f"clearly ahead of every other method (95 % interval, paired over seeds) only on: {win}." if win else "on no task clearly ahead of every other method (95 % interval, paired over seeds)."), font=F(20), fill=INK2)
     for _ in range(1 if only else sec * FPS): write(im)
 
 if __name__ == "__main__":

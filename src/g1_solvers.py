@@ -6,8 +6,8 @@ fd_ilqr_speed is the control for the joint-speed rule: the same loop, subproblem
 import types
 import numpy as np, mujoco
 import g1_env as G
-from solvers import raw_search, desat_search, fd_ilqr, ms_sqp as MS, tv_lqr
-from solvers.common import Job, WINDOWS
+from solvers import raw_search, desat_search, fd_ilqr, ms_sqp as MS, spline_ps, tv_lqr
+from solvers.common import Job, DEFT, FDMS
 NU, DEC = G.NU, G.DEC; NM = 28 + 4 * NU   # rows: capsule end points, lower and upper joint stops, torque limits (in rad of target), rated joint speed (rad/s)
 
 class OneStep:
@@ -70,20 +70,20 @@ def adapt():
     raw_search.desat = G; fd_ilqr.L = MS.L = L_
 def prepare(P): P.freeq = P.freev = 0; P.dir = np.array([1., 0, 0]); return P
 
-def ms_sqp(P, a0, budget, seed=0, windows=WINDOWS, events=True, **_):
-    """events=False (fd_ilqr_speed): no desaturation, central differences, joint-speed rows only, action change bounded by +-1 rad instead of the torque range; everything else is shared"""
-    s = Job(P, a0, budget); Mu = {M: 1e-2 for M in windows}; stuck = 0; s.info.update(fallbacks=0, rho=[], state_cols=[]); O = OneStep(P); ns = O.ns; nx = ns + 2 * NU
+def ms_sqp(P, a0, budget, seed=0, events=True, **k):
+    """events=False (fd_ilqr_speed): no desaturation, central differences, joint-speed rows only, action change bounded by +-`box` rad instead of the torque range; everything else is shared"""
+    windows, mu0, R, box, clip = [{**(DEFT if events else FDMS), **k}[c] for c in ("windows", "mu0", "R", "box", "clip")]; s = Job(P, a0, budget); Mu = {M: mu0 for M in windows}; stuck = 0; s.info.update(fallbacks=0, rho=[], state_cols=[]); O = OneStep(P); ns = O.ns; nx = ns + 2 * NU
     def clean():
         if not events: return s.refresh()
         b, i = G.desat_g1(P, s.a); s.info["fallbacks"] += int(i["fallback"]); s.a = np.array(b); s.refresh()
     clean()
     while s.left() > 0 and stuck < 12 * len(windows):
-        M = windows[s.iters % len(windows)]; s.iters += 1; lo = s.window(M); s.refresh(); side, l, h = sides(P, s.a) if events else (None, np.full(s.a.shape, -1.), np.full(s.a.shape, 1.)); St = []; kT = int(np.floor(s.v - 1e-12)); N = s.n - lo
+        M = windows[s.iters % len(windows)]; s.iters += 1; lo = s.window(M); s.refresh(); side, l, h = sides(P, s.a) if events else (None, np.full(s.a.shape, -box), np.full(s.a.shape, box)); St = []; kT = int(np.floor(s.v - 1e-12)); N = s.n - lo
         for t in range(lo, s.n):
             if s.left() <= 0: break
             St.append(O.event(s.a, t, np.stack([side[t - 1], side[t - 1] * 0, side[t]])) if events else O.central_speed(s.a, t))
         if len(St) < N: break
-        l, h = l[lo:lo + N].clip(-1, 0), h[lo:lo + N].clip(0, 1); C, ms, ws = [], [], []; e = np.array([[np.abs(St[t][0][:, -NU:]).max(0), np.abs(St[t + 1][0][:, ns:ns + NU]).max(0) if t + 1 < N else np.zeros(NU)] for t in range(N)]); s.act.append(float((e.max(1) > 1e-7).mean())); s.info["state_cols"].append(float(np.mean([x[4][:ns].mean() for x in St])))
+        l, h = l[lo:lo + N].clip(-box, 0), h[lo:lo + N].clip(0, box); C, ms, ws = [], [], []; e = np.array([[np.abs(St[t][0][:, -NU:]).max(0), np.abs(St[t + 1][0][:, ns:ns + NU]).max(0) if t + 1 < N else np.zeros(NU)] for t in range(N)]); s.act.append(float((e.max(1) > 1e-7).mean())); s.info["state_cols"].append(float(np.mean([x[4][:ns].mean() for x in St])))
         for t, (J, m0, dM, dp, ok) in enumerate(St):
             sg = np.where(m0 < 0, -1., 1.); near = np.abs(m0) < np.r_[np.full(28, .02), np.full(2 * NU, .25), np.full(NU, .1), np.full(NU, 6.)]
             if t == N - 1: near[kT % DEC + 1:] = False
@@ -93,12 +93,12 @@ def ms_sqp(P, a0, budget, seed=0, windows=WINDOWS, events=True, **_):
             for mu in (Mu[M], Mu[M] * 6, Mu[M] / 6) if _try == 0 else (Mu[M],):
                 for rho in (0., 1e2, 1e4):
                     if s.left() <= 0: break
-                    try: k, K, X = MS.riccati(P, Js, g, None, C, ms, ws, rho, mu, l, h, 4)
+                    try: k, K, X = MS.riccati(P, Js, g, None, C, ms, ws, rho, mu, l, h, 4, R)
                     except np.linalg.LinAlgError: continue
                     if not np.isfinite(k).all(): continue
                     prev = -1.
                     for al in (1, .5, .25, .1, .03, .01):
-                        x = np.zeros((N, nx)); x[1:, ns:ns + NU] = -al * k[:-1]; b = rollout(P, s.a, al * k, K, lo, x)
+                        x = np.zeros((N, nx)); x[1:, ns:ns + NU] = -al * k[:-1]; b = rollout(P, s.a, al * k, K, lo, x, clip=clip)
                         if b is None: continue
                         r = P.roll(b, lo)
                         if not r.ok: continue
@@ -113,4 +113,4 @@ def ms_sqp(P, a0, budget, seed=0, windows=WINDOWS, events=True, **_):
     for k in ("rho", "state_cols"): s.info[k] = float(np.mean(s.info[k])) if s.info[k] else float("nan")
     return s.out()
 def fd_ilqr_speed(P, a0, budget, seed=0, **k): return ms_sqp(P, a0, budget, seed, events=False, **k)
-SOLVERS = dict(raw_cma=raw_search.cma, raw_sa=raw_search.sa, fd_ilqr=fd_ilqr.solve, fd_ilqr_speed=fd_ilqr_speed, desat_sa=desat_search.sa, ms_sqp=ms_sqp)
+SOLVERS = dict(raw_cma=raw_search.cma, raw_sa=raw_search.sa, fd_ilqr=fd_ilqr.solve, fd_ilqr_speed=fd_ilqr_speed, spline_ps=spline_ps.solve, spline_cma=spline_ps.cma, desat_sa=desat_search.sa, ms_sqp=ms_sqp)

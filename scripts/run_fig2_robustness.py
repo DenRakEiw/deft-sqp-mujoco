@@ -2,6 +2,7 @@
 open loop and with the time-varying LQR of the nominal run.   run_fig2_robustness.py solve <workers> [budget_s] | test <workers> | plot"""
 import sys
 from common_run import *
+from solvers.common import UNTUNED
 BK = (1e-9, 1e-5, 1e-4, 5e-4, 2e-3); SIG = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2); EVENTS = ("sprint-2m", "roller-sprint-2m"); DRAWS = 10; tag = lambda b: f"bk{b:.0e}"
 
 def gains(P, a, n):
@@ -43,12 +44,12 @@ def _t(j):
     except Exception: return traceback.format_exc()
 if __name__ == "__main__":
     if sys.argv[1] == "solve":
-        bud = float(sys.argv[3]) if len(sys.argv) > 3 else 60.; run("fig2", [dict(key=f"{e}_{s}_{tag(b)}", event=e, seed=s, solver="ms_sqp", budget=bud, bk=b) for s in EVAL_SEEDS for e in EVENTS for b in BK[1:]], int(sys.argv[2]))
+        bud = float(sys.argv[3]) if len(sys.argv) > 3 else 60.; run("fig2", [dict(key=f"{e}_{s}_{tag(b)}", event=e, seed=s, solver="ms_sqp", budget=bud, bk=b, **UNTUNED) for s in EVAL_SEEDS for e in EVENTS for b in BK[1:]], int(sys.argv[2]))
     elif sys.argv[1] == "test":
         import csv; os.nice(19); J = []
         for e in EVENTS:
             for s in EVAL_SEEDS:
-                J += [(e, s, "ppo", None), (e, s, "fd_ilqr", f"{ROOT}/data/raw/table1/{e}_{s}_fd_ilqr.npz")] + [(e, s, tag(b), f"{ROOT}/data/raw/" + (f"table1/{e}_{s}_ms_sqp.npz" if b == BK[0] else f"fig2/{e}_{s}_{tag(b)}.npz")) for b in BK]
+                J += [(e, s, "ppo", None), (e, s, "fd_ilqr", f"{ROOT}/data/raw/mechanism_ref/{e}_{s}_fd_ilqr.npz")] + [(e, s, tag(b), f"{ROOT}/data/raw/" + (f"mechanism_ref/{e}_{s}_ms_sqp.npz" if b == BK[0] else f"fig2/{e}_{s}_{tag(b)}.npz")) for b in BK]
         with ProcessPoolExecutor(int(sys.argv[2])) as ex: R = list(ex.map(_t, J))
         bad = [r for r in R if isinstance(r, str)]; print("errors", len(bad), *bad[:2])
         with open(f"{ROOT}/data/fig2_tests.csv", "w", newline="") as f: w = csv.writer(f); w.writerow("event seed tape disturbance level draw controller status loss_ticks".split()); w.writerows(x for r in R if not isinstance(r, str) for x in r)

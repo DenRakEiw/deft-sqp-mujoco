@@ -1,7 +1,8 @@
-"""Table 2: how much time does each simulator artefact give to an optimiser? The event SQP is run again under five patched versions of the task (same budget and seeds as Table 1).
+"""Table 2: how much time does each simulator artefact give to an optimiser? The event SQP is run again under five patched versions of the task (same budget and seeds as Table 1; solver constants before tuning).
 run_table2_loopholes.py run <workers> [budget_s] | table"""
 import sys
 from common_run import *
+from solvers.common import UNTUNED
 PATCHES = {"com_finish": dict(com_finish=True), "upright": dict(max_tip=0), "self_limit": dict(self_limit="start"), "cylinder": dict(cylinder_wheels=True), "ramp": dict(ramp=2e-4)}; EVENTS = ("sprint-2m", "roller-sprint-2m"); SOLVER = "ms_sqp"
 
 def job(key, event, seed, name, budget, exp="table2"):
@@ -16,11 +17,11 @@ def job(key, event, seed, name, budget, exp="table2"):
         else:
             try: a, i = B.patched_start(event, seed, p)
             except RuntimeError: json.dump(dict(event=event, seed=seed, name=name, status="no_start"), open(f, "w")); return key, "no start"
-        k, m = solve_job(exp, key, event, seed, SOLVER, budget, patch=p, start=a)
+        k, m = solve_job(exp, key, event, seed, SOLVER, budget, patch=p, start=a, **UNTUNED)
         if os.path.exists(f): q = json.load(open(f)); q.update(name=name, start=clean(i)); json.dump(q, open(f, "w"))
         return k, m
     except Exception: return key, "ERROR " + traceback.format_exc()[-400:]
-def table(exp="table2", base="table1"):
+def table(exp="table2", base="mechanism_ref"):   # mechanism_ref: the unpatched runs of the same machine, date and settings (UNTUNED) as the patched ones
     """patched against unpatched optimisation on the same seeds. `cost_ms` > 0: the optimiser loses that much when the artefact is removed. The finish-line patch changes what is timed, so its two
     unpatched numbers are given as well: `retimed` = the unpatched optimum re-timed with the patched rule (a tape that breaks the patched rule or falls counts as failed)."""
     from stats import boot, ms, write

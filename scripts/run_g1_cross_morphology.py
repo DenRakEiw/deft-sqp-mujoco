@@ -3,7 +3,7 @@ run_g1_cross_morphology.py anatomy <workers> | solve <workers> [budget_s] [dev] 
 -> data/g1_anatomy_cliff.csv, g1_anatomy_cut.csv, g1_saturation.csv, table3_unitree_g1.csv, table3_unitree_g1_runs.csv, figures/fig3_unitree_g1"""
 import sys
 from common_run import *
-SEEDS = tuple(range(101, 121)); METHODS = ("raw_cma", "raw_sa", "fd_ilqr", "fd_ilqr_speed", "desat_sa", "ms_sqp")
+SEEDS = tuple(range(101, 121)); METHODS = ("raw_cma", "raw_sa", "fd_ilqr", "fd_ilqr_speed", "spline_ps", "spline_cma", "desat_sa", "ms_sqp")
 PPO = os.environ.get("G1_START", "ppo") == "ppo"; TAG = "" if PPO else "_gait"; EXP = "table3_ppo" if PPO else "table3"   # start controller: G1_START=ppo (main result) or the hand-written phase gait (second start, files *_gait)
 
 def setup(seed):
@@ -71,20 +71,20 @@ def solve(exp, key, seed, method, budget):
     try:
         t0 = time.time(); G, C, S, P, a, i, r = setup(seed); q = dict(seed=seed, method=method, start=i, v0=r.v, lead0=lead(P, a), start_desat=G.desat_g1(P, a)[1])
         if method == "controller": q.update(v=r.v, com=q["lead0"]); b = a
-        else: o = S.SOLVERS[method](P, a, budget, seed); b = o.a; x = P.roll(b); assert x.ok and x.v == o.v; q.update(v=o.v, hist=o.hist, iters=o.iters, cpu_s=o.cpu_s, rollouts=o.rollouts, active=o.active, info=o.info, com=lead(P, b), end_desat=G.desat_g1(P, b)[1])
+        else: o = S.SOLVERS[method](P, a, budget, seed); b = o.a; x = P.roll(b); assert x.ok and x.v == o.v; q.update(v=o.v, hist=o.hist, iters=o.iters, cpu_s=o.cpu_s, rollouts=o.rollouts, sim_steps=o.sim_steps, active=o.active, info=o.info, com=lead(P, b), end_desat=G.desat_g1(P, b)[1])
         q["physics"] = physics(P, b); q["official_s"] = float(np.ceil(q["v"])) * TICK; np.savez_compressed(f + ".npz", a=b, v=q["v"]); q["wall_s"] = time.time() - t0; json.dump(clean(q), open(f + ".tmp", "w")); os.replace(f + ".tmp", f + ".json"); return key, f"{r.v:.3f} -> {q['v']:.3f}"
     except Exception: return key, "ERROR " + traceback.format_exc()[-500:]
 def table():
-    from stats import boot, ms, write
+    from stats import boot, correct, ms, paired, rho, rho_summary, write
     R = list(results(EXP).values()); rows, out = [], []; ref = {q["seed"]: q["v"] * TICK for q in R if q["method"] == "ms_sqp"}
-    for q in R: rows.append(dict(seed=q["seed"], method=q["method"], controller_status=q["start"]["own"], start_noise=q["start"]["start_noise"], start_s=q["v0"] * TICK, time_s=q["v"] * TICK, official_s=q["official_s"], iterations=q.get("iters"), cpu_s=q.get("cpu_s"), rollouts=q.get("rollouts"), active_columns=q.get("active"), fallbacks=(q.get("info") or {}).get("fallbacks"), start_dead=q["start_desat"]["dead"], start_saturated=q["start_desat"]["saturated"], end_saturated=(q.get("end_desat") or q["start_desat"])["saturated"], desat_difference=max(q["start_desat"]["difference"], (q.get("end_desat") or q["start_desat"])["difference"]), pelvis_progress_m=1.2, com_progress_m=q["com"], pelvis_minus_com_mm=1e3 * (1.2 - q["com"]), **q["physics"]))
+    for q in R: rows.append(dict(seed=q["seed"], method=q["method"], controller_status=q["start"]["own"], start_noise=q["start"]["start_noise"], start_s=q["v0"] * TICK, time_s=q["v"] * TICK, official_s=q["official_s"], iterations=q.get("iters"), cpu_s=q.get("cpu_s"), rollouts=q.get("rollouts"), sim_steps=q.get("sim_steps"), active_columns=q.get("active"), fallbacks=(q.get("info") or {}).get("fallbacks"), start_dead=q["start_desat"]["dead"], start_saturated=q["start_desat"]["saturated"], end_saturated=(q.get("end_desat") or q["start_desat"])["saturated"], desat_difference=max(q["start_desat"]["difference"], (q.get("end_desat") or q["start_desat"])["difference"]), pelvis_progress_m=1.2, com_progress_m=q["com"], pelvis_minus_com_mm=1e3 * (1.2 - q["com"]), **q["physics"], rho_positive_pct=rho(q)))
     rows.sort(key=lambda r: (("controller", *METHODS).index(r["method"]), r["seed"])); write(f"{ROOT}/data/table3_unitree_g1{TAG}_runs.csv", rows)
     for k in ("controller", *METHODS):
         q = [r for r in rows if r["method"] == k]
         if not q: continue
         g = [100 * (1 - r["time_s"] / r["start_s"]) for r in q]; m, se = ms([r["time_s"] for r in q]); gm, gs = ms(g); lo, hi = boot(g); d = [1e3 * (r["time_s"] - ref[r["seed"]]) for r in q if r["seed"] in ref]; a, b = boot(d) if d else (float("nan"),) * 2; act = [r["active_columns"] for r in q if r["active_columns"] is not None]; lm, ls = ms([r["pelvis_minus_com_mm"] for r in q]); av = lambda c: float(np.mean([r[c] for r in q])) if q[0][c] is not None else float("nan")
-        out.append(dict(method=k, seeds=len(q), success_rate=float(np.mean([r["controller_status"] == "finish" for r in q])) if k == "controller" else 1., time_s=m, time_se=se, official_s=av("official_s"), gain_start_pct=gm, gain_start_se=gs, gain_start_lo=float(lo), gain_start_hi=float(hi), minus_ms_sqp_ms=float(np.mean(d)) if d else float("nan"), minus_ms_sqp_lo=float(a), minus_ms_sqp_hi=float(b), iterations=av("iterations"), rollouts=av("rollouts"), active_columns_pct=100 * float(np.mean(act)) if act else float("nan"), saturated_pct=100 * av("end_saturated"), pelvis_minus_com_mm=lm, pelvis_minus_com_se=ls, **{k2: max(r[k2] for r in q) for k2 in ("peak_pelvis_speed_m_s", "peak_joint_speed_ratio", "deepest_penetration_mm")}))
-    write(f"{ROOT}/data/table3_unitree_g1{TAG}.csv", out); any_ = []
+        out.append(dict(method=k, seeds=len(q), success_rate=float(np.mean([r["controller_status"] == "finish" for r in q])) if k == "controller" else 1., time_s=m, time_se=se, official_s=av("official_s"), gain_start_pct=gm, gain_start_se=gs, gain_start_lo=float(lo), gain_start_hi=float(hi), minus_ms_sqp_ms=float(np.mean(d)) if d else float("nan"), minus_ms_sqp_lo=float(a), minus_ms_sqp_hi=float(b), **paired(d, "ms"), iterations=av("iterations"), rollouts=av("rollouts"), sim_steps=av("sim_steps"), active_columns_pct=100 * float(np.mean(act)) if act else float("nan"), saturated_pct=100 * av("end_saturated"), pelvis_minus_com_mm=lm, pelvis_minus_com_se=ls, **{k2: max(r[k2] for r in q) for k2 in ("peak_pelvis_speed_m_s", "peak_joint_speed_ratio", "deepest_penetration_mm")}, **rho_summary(q)))
+    correct(out); write(f"{ROOT}/data/table3_unitree_g1{TAG}.csv", out); any_ = []
     for k in METHODS:
         H = [np.array(q["hist"]) for q in R if q["method"] == k]
         for t in (1, 2, 5, 10, 20, 30, 45, 60): x, y = ms([100 * (1 - h[h[:, 0] <= t][-1, 1] / h[0, 1]) for h in H]); any_.append(dict(method=k, cpu_s=t, gain_start_pct=x, se=y))

@@ -5,7 +5,7 @@ sub="qp" (default): quadratic step cost, solved by Riccati recursions with an ac
 sub="lp": the same linearisation as a sparse LP (HiGHS) with a trust box; separate LQR gains close the loop."""
 import numpy as np, scipy.sparse as sp
 from scipy.optimize import linprog
-from .common import Job, WINDOWS
+from .common import Job, WINDOWS, DEFT, FDMS
 from . import events as E, tv_lqr as L
 from env_wrap import NJ, P_
 import desat
@@ -78,10 +78,10 @@ def solve_lp(P, a0, budget, seed=0, bk=1e-9, windows=WINDOWS, exact=True, **_):
         if got: b, i = desat.desaturate(P, s.a); s.info["fallbacks"] += int(i["fallback"]); s.a = np.array(b)
     s.info["state_cols"] = float(np.mean(s.info.get("state_cols", [np.nan]))); s.info["lp_s"] = float(np.mean(s.info["lp_s"] or [np.nan])); return s.out()
 
-def riccati(P, Js, G, kl, C, m, want, rho, mu, l, h, passes=6):
+def riccati(P, Js, G, kl, C, m, want, rho, mu, l, h, passes=6, R=None):
     """min -G z_T + mu/2 (x'Qx + R |u|^2) + rho/2 |max(0, want - m - C z)|^2 over the linearised steps, u within [l, h]. C[t]: rows on z = (x, u[t-1], u[t-2], u[t]).
     Active-set passes: rows and limits that the last solution violates are switched on. -> k, K, predicted deviations"""
-    q, R = L.weights(P); ns = 2 * P.m.nv; nx = len(q); N = len(Js); AB = [L.augment(J, ns) for J in Js]; act = [np.zeros(len(x), bool) for x in m]; pin = np.zeros((N, NJ), int)
+    q, R0 = L.weights(P); R = R0 if R is None else R; ns = 2 * P.m.nv; nx = len(q); N = len(Js); AB = [L.augment(J, ns) for J in Js]; act = [np.zeros(len(x), bool) for x in m]; pin = np.zeros((N, NJ), int)
     for it in range(passes):
         vx, V = np.zeros(nx), np.zeros((nx, nx)); k, K = np.zeros((N, NJ)), np.zeros((N, NJ, nx))
         for t in range(N - 1, -1, -1):
@@ -97,15 +97,16 @@ def riccati(P, Js, G, kl, C, m, want, rho, mu, l, h, passes=6):
         if not new: break
     return k, K, X
 
-def solve_qp(P, a0, budget, seed=0, bk=1e-9, windows=WINDOWS, exact=True, desaturated=True, events=True, **_):
-    s = Job(P, a0, budget); rng = np.random.default_rng([4, seed]); Mu = {M: 1e-2 for M in windows}; stuck = 0; s.info.update(fallbacks=0, log=[], rho=[]); hinge = bk > 1e-7; ns = 2 * P.m.nv; nx = ns + 2 * NJ
+def solve_qp(P, a0, budget, seed=0, bk=1e-9, windows=DEFT["windows"], exact=True, desaturated=True, events=True, mu0=DEFT["mu0"], R=DEFT["R"], box=DEFT["box"], clip=DEFT["clip"], **_):
+    Rw = R                                                                     # input weight; R is the reference run below
+    s = Job(P, a0, budget); rng = np.random.default_rng([4, seed]); Mu = {M: mu0 for M in windows}; stuck = 0; s.info.update(fallbacks=0, log=[], rho=[]); hinge = bk > 1e-7; ns = 2 * P.m.nv; nx = ns + 2 * NJ
     def clean():
         if desaturated: b, i = desat.desaturate(P, s.a); s.info["fallbacks"] += int(i["fallback"]); s.a = np.array(b)
     clean(); s.refresh(); E.discover(P, s.a, s.n, s.window(max(windows)), rng); tires = {g for g in range(P.ncourse0) if "tire" in P.geom_name[g]}
     while s.left() > 0 and stuck < 12 * len(windows):
         M = windows[s.iters % len(windows)]; s.iters += 1; lo = s.window(M); s.refresh(); R = E.Reference(P, s.a, s.n, lo, exact); o = linearise(s, R, s.a, exact)
         if o is None: break
-        St, l, h = o; N = len(St); keep = np.ones(len(R.ir), bool); l, h = l[lo:lo + N].clip(-1, 0), h[lo:lo + N].clip(0, 1)
+        St, l, h = o; N = len(St); keep = np.ones(len(R.ir), bool); l, h = l[lo:lo + N].clip(-box, 0), h[lo:lo + N].clip(0, box)
         for g in tires & set(P.fgeoms): c = 2 * P.nlim + 3 * P.fgeoms.index(g); keep &= ~np.isin(R.ic, (c + 1, c + 2))
         ir, ic, sg = R.ir[keep], R.ic[keep], R.s[keep]; mm = R.m0[ir, ic] * sg; want = np.maximum(E.backoff(R, bk, 1e-9)[1][keep], np.minimum(1e-5, .5 * mm)); tt = ir // 4
         C = [sg[tt == t][:, None] * St[t][2][ir[tt == t] % 4, ic[tt == t]] for t in range(N)]; ms = [mm[tt == t] for t in range(N)]; ws = [want[tt == t] for t in range(N)]
@@ -117,12 +118,12 @@ def solve_qp(P, a0, budget, seed=0, bk=1e-9, windows=WINDOWS, exact=True, desatu
             for mu in (Mu[M], Mu[M] * 6, Mu[M] / 6) if _try == 0 else (Mu[M],):
                 for rho in (0.0, 1e2, 1e4) if events else (0.0,):
                     if s.left() <= 0: break
-                    try: k, K, X = riccati(P, Js, G, None, C, ms, ws, rho, mu, l, h, 4)
+                    try: k, K, X = riccati(P, Js, G, None, C, ms, ws, rho, mu, l, h, 4, Rw)
                     except np.linalg.LinAlgError: continue
                     if not np.isfinite(k).all(): continue
                     prev = -1.0
                     for al in (1, .5, .25, .1, .03, .01):
-                        x = np.zeros((N, nx)); x[1:, ns:ns + NJ] = -al * k[:-1]; x[2:, ns + NJ:] = -al * k[:-2]; b = L.rollout(P, s.a, al * k, K, lo, x)
+                        x = np.zeros((N, nx)); x[1:, ns:ns + NJ] = -al * k[:-1]; x[2:, ns + NJ:] = -al * k[:-2]; b = L.rollout(P, s.a, al * k, K, lo, x, clip=clip)
                         if b is None: continue
                         rec = P.rec(4 * N, "marg") if hinge else None; r = P.roll(b, lo, rec=rec)
                         if not r.ok: continue
@@ -137,3 +138,40 @@ def solve_qp(P, a0, budget, seed=0, bk=1e-9, windows=WINDOWS, exact=True, desatu
         s.take(best[1], force=hinge); s.info["rho"].append(best[4]); clean()
         if hinge: s.info["violation"] = best[3]
     s.info["state_cols"] = float(np.mean(s.info.get("state_cols", [np.nan]))); s.info["rho"] = float(np.mean(np.array(s.info["rho"]) > 0)) if s.info["rho"] else float("nan"); return s.out()
+
+def solve_fd(P, a0, budget, seed=0, windows=FDMS["windows"], mu0=FDMS["mu0"], R=FDMS["R"], box=FDMS["box"], clip=FDMS["clip"], **_):
+    """fd_ms, the control for the solver structure: the loop, windows, riccati subproblem, mu grid, closed-loop line search and selection of solve_qp, but plain central differences on the raw tape,
+    no desaturation, no event or traffic-light rows (rho = 0 only) and a fixed action box of +-`box` rad. Runs that break a rule are rejected by the simulator alone, as in fd_ilqr."""
+    s = Job(P, a0, budget); O = L.OneStep(P); Mu = {M: mu0 for M in windows}; stuck = 0; ns = 2 * P.m.nv; nx = ns + 2 * NJ; s.info.update(fallbacks=0, log=[], rho=0.0)
+    while s.left() > 0 and stuck < 12 * len(windows):
+        M = windows[s.iters % len(windows)]; s.iters += 1; lo = s.window(M); s.refresh(); N = s.n - lo; kT = int(np.floor(s.v - 1e-12)); Js = []
+        rec = P.rec(4 * N, "prog"); P.roll(s.a, lo, rec=rec); k = kT + 4 * P.NS - 4 * lo; dx = rec.prog[k] - rec.prog[k - 1]     # metres per tick at the finish line, as in solve_qp
+        for t in range(lo, s.n):
+            if s.left() <= 0: break
+            if t == s.n - 1: J, G = O.central(s.a, t, sub=kT % 4); Js.append(J)
+            else: Js.append(O.central(s.a, t))
+        if len(Js) < N: break
+        eff = np.zeros((N, NJ), bool); B = np.array([J[:, -3 * NJ:] for J in Js])
+        for q, c in ((0, 2), (1, 0), (2, 1)): eff[:N - q] |= np.abs(B[q:, :, c * NJ:(c + 1) * NJ]).max(1) > 1e-7
+        s.act.append(float(eff.mean())); C, ms = [np.zeros((0, nx + NJ))] * N, [np.zeros(0)] * N; l, h = np.full((N, NJ), -box), np.full((N, NJ), box); best = None
+        for _try in range(4):
+            for mu in (Mu[M], Mu[M] * 6, Mu[M] / 6) if _try == 0 else (Mu[M],):
+                if s.left() <= 0: break
+                try: k, K, X = riccati(P, Js, G, None, C, ms, ms, 0.0, mu, l, h, 4, R)
+                except np.linalg.LinAlgError: continue
+                if not np.isfinite(k).all(): continue
+                prev = -1.0
+                for al in (1, .5, .25, .1, .03, .01):
+                    x = np.zeros((N, nx)); x[1:, ns:ns + NJ] = -al * k[:-1]; x[2:, ns + NJ:] = -al * k[:-2]; b = L.rollout(P, s.a, al * k, K, lo, x, clip=clip)
+                    if b is None: continue
+                    r = P.roll(b, lo)
+                    if not r.ok: continue
+                    val = (s.v - r.v) * dx
+                    if val > 1e-9 and (best is None or val > best[0]): best = (val, b, al, mu)
+                    if 1e-9 < val < prev: break
+                    prev = val
+            if best is not None: Mu[M] = float(np.clip(best[3], 1e-6, 1e4)); break
+            Mu[M] = min(Mu[M] * 36, 1e4)
+        s.info["log"].append((round(s.used(), 1), M, float(f"{Mu[M]:.2g}"), best and (float(f"{best[0]:.3g}"), best[2]))); stuck = 0 if best else stuck + 1
+        if best is not None: s.take(best[1])
+    return s.out()

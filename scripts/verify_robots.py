@@ -1,6 +1,6 @@
 """Replays every stored G1 and hand tape from a freshly built start state and compares the score with the stored one bit for bit.   verify_robots.py table3_ppo | table4 | table4b"""
 import glob, os, sys
-ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); sys.path.insert(0, ROOT + "/src"); os.environ.setdefault("OMP_NUM_THREADS", "1")
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); sys.path.insert(0, ROOT + "/src"); os.environ.setdefault("OMP_NUM_THREADS", "1"); os.environ.setdefault("OPENBLAS_CORETYPE", "Haswell")   # same BLAS kernel as on the benchmark servers: the dot product of the rotation score depends on it in the last bit
 import numpy as np
 exp = sys.argv[1]
 if exp == "table4b": from faive_env import Problem

@@ -6,8 +6,8 @@ fd_ms is the control for the solver structure: the same loop, subproblem, mu gri
 import types
 import numpy as np, mujoco
 import shadow_env as H
-from solvers import raw_search, desat_search, fd_ilqr, ms_sqp as MS, tv_lqr
-from solvers.common import Job, WINDOWS
+from solvers import raw_search, desat_search, fd_ilqr, ms_sqp as MS, spline_ps, tv_lqr
+from solvers.common import Job, DEFT, FDMS
 NU, NJ, DEC, DEAD = H.NU, 24, H.DEC, 3e-7                                  # NU, NJ are set by adapt(); DEAD: how far a desaturated value lies outside its window
 
 class OneStep:
@@ -72,32 +72,32 @@ def adapt(P):
     raw_search.desat = H; fd_ilqr.L = MS.L = L_
 def prepare(P): P.freev = 2 * P.m.nv + NU; P.dir = np.array([1., 0, 0]); return P                 # index of the angle in the state
 
-def ms_sqp(P, a0, budget, seed=0, windows=WINDOWS, events=True, **_):
-    """events=False (fd_ms): no desaturation, central differences, no rows, command change bounded by +-1 rad instead of the active range; everything else is shared"""
-    s = Job(P, a0, budget); windows = tuple(dict.fromkeys(min(M, H.T - 1) for M in windows)); Mu = {M: 1e-2 for M in windows}; stuck = 0; s.info.update(fallbacks=0, rho=[], state_cols=[]); O = OneStep(P); ns = O.ns; nx = ns + 2 * NU; G = np.zeros(nx + NU); N1 = O.nh
+def ms_sqp(P, a0, budget, seed=0, events=True, **k):
+    """events=False (fd_ms): no desaturation, central differences, no rows, command change bounded by +-`box` rad instead of the active range; everything else is shared"""
+    windows, mu0, R, box, clip = [{**(DEFT if events else FDMS), **k}[c] for c in ("windows", "mu0", "R", "box", "clip")]; s = Job(P, a0, budget); windows = tuple(dict.fromkeys(min(M, H.T - 1) for M in windows)); Mu = {M: mu0 for M in windows}; stuck = 0; s.info.update(fallbacks=0, rho=[], state_cols=[]); O = OneStep(P); ns = O.ns; nx = ns + 2 * NU; G = np.zeros(nx + NU); N1 = O.nh
     def clean():
         if not events: return s.refresh()
         b, i = H.desat_shadow(P, s.a); s.info["fallbacks"] += int(i["fallback"]); s.a = np.array(b); s.refresh()
     clean()
     while s.left() > 0 and stuck < 12 * len(windows):
-        M = windows[s.iters % len(windows)]; s.iters += 1; lo = s.window(M); s.refresh(); side, l, h = sides(P, s.a) if events else (None, np.full(s.a.shape, -1.), np.full(s.a.shape, 1.)); St = []; N = s.n - lo
+        M = windows[s.iters % len(windows)]; s.iters += 1; lo = s.window(M); s.refresh(); side, l, h = sides(P, s.a) if events else (None, np.full(s.a.shape, -box), np.full(s.a.shape, box)); St = []; N = s.n - lo
         for t in range(lo, s.n):
             if s.left() <= 0: break
             St.append(O.event(s.a, t, side[t]) if events else (O.central(s.a, t), np.full((1, O.nm), np.inf), np.zeros((1, O.nm, O.nz)), np.ones(O.nz, bool)))
         if len(St) < N: break
-        l, h = l[lo:].clip(-1, 0), h[lo:].clip(0, 1); C, ms, ws = [], [], []; s.act.append(float(np.mean([np.abs(x[0][:, -NU:]).max(0) > 1e-7 for x in St]))); s.info["state_cols"].append(float(np.mean([x[3][:ns].mean() for x in St])))
+        l, h = l[lo:].clip(-box, 0), h[lo:].clip(0, box); C, ms, ws = [], [], []; s.act.append(float(np.mean([np.abs(x[0][:, -NU:]).max(0) > 1e-7 for x in St]))); s.info["state_cols"].append(float(np.mean([x[3][:ns].mean() for x in St])))
         for J, m0, dM, ok in St: sg = np.where(m0 < 0, -1., 1.); near = np.abs(m0) < np.r_[np.full(N1, .95 * H.MARGIN), np.full(2 * NJ, .25), np.full(2 * len(P.tl), .0005)]; i, j = np.nonzero(near); mm = m0[i, j] * sg[i, j]; C.append(sg[i, j][:, None] * dM[i, j]); ms.append(mm); ws.append(np.minimum(1e-5, .5 * mm))
         Js = [x[0] for x in St]; G[:ns] = Js[-1][ns, :ns]; G[P.freev] = 1; G[-NU:] = Js[-1][ns, -NU:]; best = None
         for _try in range(4):
             for mu in (Mu[M], Mu[M] * 6, Mu[M] / 6) if _try == 0 else (Mu[M],):
                 for rho in (0., 1e2, 1e4) if events else (0.,):
                     if s.left() <= 0: break
-                    try: k, K, X = MS.riccati(P, Js, G, None, C, ms, ws, rho, mu, l, h, 4)
+                    try: k, K, X = MS.riccati(P, Js, G, None, C, ms, ws, rho, mu, l, h, 4, R)
                     except np.linalg.LinAlgError: continue
                     if not np.isfinite(k).all(): continue
                     prev = -1.
                     for al in (1, .5, .25, .1, .03, .01):
-                        x = np.zeros((N, nx)); x[1:, ns:ns + NU] = -al * k[:-1]; b = rollout(P, s.a, al * k, K, lo, x)
+                        x = np.zeros((N, nx)); x[1:, ns:ns + NU] = -al * k[:-1]; b = rollout(P, s.a, al * k, K, lo, x, clip=clip)
                         if b is None: continue
                         r = P.roll(b, lo)
                         if not r.ok: continue
@@ -126,4 +126,4 @@ def desat_ilqr(P, a0, budget, seed=0, **_):
     try: o = fd_ilqr.solve(P, a0, budget, seed)
     finally: fd_ilqr.Job, fd_ilqr.L = old
     o.info.update(info); return o
-SOLVERS = dict(raw_cma=raw_search.cma, raw_sa=raw_search.sa, fd_ilqr=fd_ilqr.solve, fd_ms=fd_ms, desat_ilqr=desat_ilqr, desat_sa=desat_search.sa, ms_sqp=ms_sqp)
+SOLVERS = dict(raw_cma=raw_search.cma, raw_sa=raw_search.sa, fd_ilqr=fd_ilqr.solve, fd_ms=fd_ms, spline_ps=spline_ps.solve, spline_cma=spline_ps.cma, desat_ilqr=desat_ilqr, desat_sa=desat_search.sa, ms_sqp=ms_sqp)

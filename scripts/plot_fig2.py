@@ -5,7 +5,7 @@ from style import plt, C, INK, INK2, save
 from stats import boot, ms, write
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); BK = ("bk1e-09", "bk1e-05", "bk1e-04", "bk5e-04", "bk2e-03"); LAB = dict(zip(BK, ("1 nm", "10 µm", "0.1 mm", "0.5 mm", "2 mm"))); SEQ = ("#0b3d78", "#1c62b5", "#4a93e6", "#86b8f0", "#bcd8f7"); SIG = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2); NAME = {"sprint-2m": "Sprint", "roller-sprint-2m": "Roller"}
 def nominal(e, s, t):
-    f = f"{ROOT}/data/raw/" + (f"table1/{e}_{s}_{'fd_ilqr' if t in ('ppo', 'fd_ilqr') else 'ms_sqp'}.json" if t in ("ppo", "fd_ilqr", BK[0]) else f"fig2/{e}_{s}_{t}.json"); q = json.load(open(f)); return q["v0"], q["v0"] if t == "ppo" else q["v"], q["info"].get("violation")
+    f = f"{ROOT}/data/raw/" + (f"mechanism_ref/{e}_{s}_{'fd_ilqr' if t in ('ppo', 'fd_ilqr') else 'ms_sqp'}.json" if t in ("ppo", "fd_ilqr", BK[0]) else f"fig2/{e}_{s}_{t}.json"); q = json.load(open(f)); return q["v0"], q["v0"] if t == "ppo" else q["v"], q["info"].get("violation")
 def summary():
     T = list(csv.DictReader(open(f"{ROOT}/data/fig2_tests.csv"))); G, out = {}, []
     for r in T: G.setdefault((r["event"], r["tape"], r["disturbance"], float(r["level"]), r["controller"]), {}).setdefault(int(r["seed"]), []).append(float(r["loss_ticks"]) * 5 if r["status"] == "finish" else None)

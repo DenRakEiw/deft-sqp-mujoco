@@ -44,6 +44,7 @@ def lib():
     L = C.CDLL(so)
     L.roll.argtypes = [P_, P_, P_, P_, P_, I, I, I, D, P_, I, P_, P_]; L.snap_init.argtypes = [P_, P_]; L.snap_free.argtypes = [P_]; L.snap_set.argtypes = [P_] * 5; L.snap_copy.argtypes = [P_] * 3
     L.one_step.argtypes = [P_] * 11; L.roll_fb.argtypes = [P_, P_, P_, P_, P_, P_, I, I, I, P_, P_, P_, I, D, D, P_]; L.margin_count.argtypes = [P_]; L.desat_bounds.argtypes = [P_] * 5 + [I, I] + [P_] * 4
+    L.work.argtypes = [P_]; L.work.restype = None
     for f in ("snap_init", "snap_free", "snap_set", "snap_copy", "one_step"): getattr(L, f).restype = None
     assert L.sizeof_snap() == C.sizeof(Snap)
     return L
@@ -146,6 +147,7 @@ class Problem:
         s.margin_names = nm + [f"{s.geom_name[a]}|{s.geom_name[b]}.{w}" for a, b in s.pairs for w in ("dist", "angle")]
         s.kind = np.array([0] * (2 * s.nlim) + [1, 2, 3] * len(s.fgeoms) + [4, 5] * len(s.pairs))  # 0 joint 1 floor 2 floor2 3 facet 4 pair 5 angle
 
+    def counted(s): o = np.zeros(2, np.int64); s.L.work(ptr(o)); return int(o[0]), int(o[1])          # physics steps and forward passes the kernel has executed so far
     def targets(s, a): return s.gpose + np.asarray(a, dtype=np.float32).astype(np.float64)
     def rec(s, nsub, *want, low0=None, p2=None):
         m = s.m; sh = dict(prog=(nsub,), marg=(nsub, s.nm), sigA=(nsub,), sigB=(nsub,), low=(nsub, max(1, len(s.fgeoms))), qpos=(nsub, m.nq), qvel=(nsub, m.nv), gx=(nsub, m.ngeom, 3), gm=(nsub, m.ngeom, 9),

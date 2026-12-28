@@ -13,6 +13,10 @@ data/raw/g1_invalid_no_speed_limit/
 data/raw/smoke*/
 data/manifest_sha256.json
 
+# Local copy of the workstation runs that the server runs replaced
+data/raw_local_v2_backup/
+data/raw_option_b_backup/
+
 # Python / C build caches
 __pycache__/
 *.py[cod]

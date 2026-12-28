@@ -66,11 +66,14 @@ static void fwd_ramp(const mjModel* m, mjData* d, double w) {
   }
   mj_fwdVelocity(m, d); mj_fwdActuation(m, d); mj_fwdAcceleration(m, d); mj_fwdConstraint(m, d);
 }
+static long long nstep = 0, nforward = 0;                            // physics steps and extra forward passes of this process (work counters)
+void work(long long* o) { o[0] = nstep; o[1] = nforward; }
 static void phys(const Ctx* c, mjModel* m, mjData* d) {
+  nstep++;
   if (c->ramp <= 0) { mj_step(m, d); return; }
   fwd_ramp(m, d, c->ramp); mj_implicit(m, d);
 }
-static void fwd(const Ctx* c, mjModel* m, mjData* d) { if (c->ramp <= 0) mj_forward(m, d); else fwd_ramp(m, d, c->ramp); }
+static void fwd(const Ctx* c, mjModel* m, mjData* d) { nforward++; if (c->ramp <= 0) mj_forward(m, d); else fwd_ramp(m, d, c->ramp); }
 
 int margin_count(const Ctx* c) { return 2 * c->nlim + 3 * c->nf + 2 * c->np; }
 

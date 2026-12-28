@@ -1,0 +1,9 @@
+table,task,seeds,fd_ms_then_sa_minus_deft_then_sa_ms,fd_ms_then_sa_minus_deft_then_sa_lo,fd_ms_then_sa_minus_deft_then_sa_hi,fd_ms_then_sa_minus_deft_then_sa_median_ms,seeds_fd_slower,seeds_fd_faster,p_raw,p_holm
+table1,sprint-2m,30,-9.62967,-14.8394,-4.67477,-7.67,9,21,0.000749963,0.00224989
+table1,roller-sprint-2m,30,-5.122,-10.7874,-0.660983,-4.31,8,22,0.0340983,0.0681966
+table1,hill-climb-1m5,30,-2.99757,-8.04152,1.78335,-4.025,12,18,0.251937,0.251937
+table1,sock-heist-6m,30,-22.2843,-28.0061,-16.5403,-22.125,2,28,4.99975e-05,0.00019999
+table1_long,sprint-2m,15,-3.01733,-8.6567,2.62963,-0.19,7,8,0.336683,0.673366
+table1_long,roller-sprint-2m,15,-7.67267,-14.141,-2.19133,-4.96,3,12,0.0157492,0.0629969
+table1_long,hill-climb-1m5,15,-3.29013,-10.7396,3.83517,-0.27,6,8,0.40358,0.673366
+table1_long,sock-heist-6m,15,-7.58733,-16.9153,1.6685,-1.74,4,11,0.148443,0.445328

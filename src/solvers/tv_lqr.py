@@ -10,11 +10,13 @@ class OneStep:
     def call(s, t, z, tg, rec=None):
         P = s.P; y = np.zeros(s.ns); z = np.ascontiguousarray(z); q = z.ctypes.data; D = C.c_void_p; P.nroll += .25
         P.L.one_step(C.byref(P.c), P.ma, P.da, C.byref(P.snaps[t]), D(q), D(q + 8 * s.ns), D(q + 8 * (s.ns + NJ)), ptr(tg + z[-NJ:]), C.byref(P.snaps[t + 1]), ptr(y), C.byref(rec.r) if rec is not None else None); return y
-    def central(s, a, t, eps=1e-6):
-        """plain central differences, blind to events (the standard practice)"""
-        tg = s.P.targets(a)[t]; J = np.zeros((s.ns, s.nz))
-        for i in range(s.nz): z = np.zeros(s.nz); h = z[i] = eps * s.scale[i]; p = s.call(t, z, tg); z[i] = -h; J[:, i] = (p - s.call(t, z, tg)) / (2 * h)
-        return J
+    def central(s, a, t, eps=1e-6, sub=None):
+        """plain central differences, blind to events (the standard practice). sub: also returns the gradient of the progress after this substep, read off the same roll-outs"""
+        tg = s.P.targets(a)[t]; J = np.zeros((s.ns, s.nz)); r, q = (None, None) if sub is None else (s.P.rec(4, "prog"), s.P.rec(4, "prog")); G = np.zeros(s.nz)
+        for i in range(s.nz):
+            z = np.zeros(s.nz); h = z[i] = eps * s.scale[i]; p = s.call(t, z, tg, r); z[i] = -h; J[:, i] = (p - s.call(t, z, tg, q)) / (2 * h)
+            if sub is not None: G[i] = (r.prog[sub] - q.prog[sub]) / (2 * h)
+        return J if sub is None else (J, G)
     def event(s, a, t, side, exact, low0, p2):
         """differences that keep the contact/stop pattern of the step. side [3, 14]: 0 both sides, +-1 only the direction in which the value has an effect.
         -> J, margins [4, nm], dM [4, nm, nz], dprog [4, nz], usable columns"""

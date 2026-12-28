@@ -1,5 +1,5 @@
 {
- "entries": 30,
+ "entries": 31,
  "failed": 0,
  "rows": [
   {
@@ -425,19 +425,34 @@
    "source": "arxiv:2207.05060"
   },
   {
-   "key": "pang2022global",
-   "doi": null,
-   "arxiv": "2206.10787",
+   "key": "pang2023global",
+   "doi": "10.1109/TRO.2023.3300230",
+   "arxiv": null,
    "ok": true,
    "title_ok": true,
    "year_ok": true,
    "first_author_ok": true,
-   "registry_title": "Global Planning for Contact-Rich Manipulation via Local Smoothing of Quasi-dynamic Contact Models",
+   "registry_title": "Global Planning for Contact-Rich Manipulation via Local Smoothing of Quasi-Dynamic Contact Models",
    "registry_years": [
-    2022
+    2023
    ],
    "registry_first_author": "Pang",
-   "source": "arxiv:2206.10787"
+   "source": "crossref:10.1109/TRO.2023.3300230"
+  },
+  {
+   "key": "hu2019difftaichi",
+   "doi": null,
+   "arxiv": "1910.00935",
+   "ok": true,
+   "title_ok": true,
+   "year_ok": true,
+   "first_author_ok": true,
+   "registry_title": "DiffTaichi: Differentiable Programming for Physical Simulation",
+   "registry_years": [
+    2019
+   ],
+   "registry_first_author": "Hu",
+   "source": "arxiv:1910.00935"
   },
   {
    "key": "metz2021gradients",

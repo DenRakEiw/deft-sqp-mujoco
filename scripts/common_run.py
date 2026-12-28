@@ -1,6 +1,7 @@
 """Job runner for all experiments: one JSON + one tape per job under data/raw/<experiment>/, finished jobs are skipped, `data/raw/<experiment>/STOP` ends the run after the current jobs."""
 import json, os, sys, time, traceback
 for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"): os.environ[k] = "1"
+os.environ.setdefault("OPENBLAS_CORETYPE", "Haswell")                      # one BLAS kernel on every machine, otherwise the last bit of the hand score depends on the CPU
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); sys.path.insert(0, ROOT + "/src")
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
@@ -27,7 +28,7 @@ def solve_job(exp, key, event, seed, solver, budget, patch=None, start=None, **o
         if not r.ok: q.update(status="start_" + r.status)
         else:
             a = a[:r.n]; _, i = desat.desaturate(P, a); q["start_desat"] = i; o = SOLVERS[solver](P, a, budget, seed, **opts); x = P.roll(o.a); assert x.ok and x.v == o.v, (x, o.v)
-            q.update(status="finish", v0=r.v, v=o.v, hist=o.hist, iters=o.iters, cpu_s=o.cpu_s, rollouts=o.rollouts, active=o.active, info={k: v for k, v in o.info.items() if k != "log"}, steps=x.n)
+            q.update(status="finish", v0=r.v, v=o.v, hist=o.hist, iters=o.iters, cpu_s=o.cpu_s, rollouts=o.rollouts, sim_steps=o.sim_steps, forwards=o.forwards, active=o.active, info={k: v for k, v in o.info.items() if k != "log"}, steps=x.n)
             if not patch: st, t = P.official(o.a); q.update(official_status=st, official_s=t); assert st == "finish" and abs(t - W.tick(o.v) * TICK) < 1e-9, (st, t, o.v)
             np.savez_compressed(f + ".npz", a=o.a, v=o.v)
         q["wall_s"] = time.time() - t0; json.dump(clean(q), open(f + ".tmp", "w")); os.replace(f + ".tmp", f + ".json"); return key, f"{q.get('v0')} -> {q.get('v')}"

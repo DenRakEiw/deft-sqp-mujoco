@@ -8,6 +8,7 @@ integrator in the last step before the line (data/raw/g1_invalid_no_speed_limit:
 pre-drawn delay of 1..3 substeps, so u[t-1] and u[t] act inside step t. The class has the same interface as env_wrap.Problem (roll, keep, snaps, v in substeps)."""
 import dataclasses, functools, importlib.util, os, re, sys, types
 import numpy as np, mujoco
+import sim_count; sim_count.install()
 MJLAB = os.environ.get("MJLAB_DIR", "/mnt/f/hf_duck/mdc-070/.venv/Lib/site-packages/mjlab"); G1 = MJLAB + "/asset_zoo/robots/unitree_g1"
 NU, DEC, DT = 29, 4, .005; DIST, HMIN, TMAX = 1.2, .45, 110                      # finish line (m), lowest pelvis height, longest run in control steps
 SPEED = float(os.environ.get("G1_SPEED", 1.0))
@@ -88,6 +89,7 @@ class Problem:
             if s.bad(d): return Result("fall", None, t + 1, float(x))
         return Result("time", None, T, float(x))
     def keep(s, a, t0=0): return s.roll(a, t0, keep=True)
+    def counted(s): return sim_count.work()
 
 def desat_bounds(P, a):
     """lo, hi: range outside which the value of step t has no effect on any force; act / use: unsaturated / all substeps that read it"""

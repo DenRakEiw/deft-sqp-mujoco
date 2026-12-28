@@ -3,7 +3,7 @@ run_shadow_manipulation.py anatomy <workers> | chain <workers> | solve <workers>
 -> data/shadow_anatomy_cliff.csv (cut around the first finger contact), shadow_onsets.csv, shadow_saturation.csv, shadow_chain_error.csv, table4_shadow_hand{,_runs,_anytime}.csv"""
 import sys
 from common_run import *
-FAIVE = os.environ.get("HAND") == "faive"; SEEDS = tuple(range(101, 116 if FAIVE else 121)); METHODS = ("raw_cma", "raw_sa", "fd_ilqr", "fd_ms", "desat_sa", "desat_ilqr", "ms_sqp"); EXP, NAME, TAB = ("table4b", "faive", "table4b_faive_hand") if FAIVE else ("table4", "shadow", "table4_shadow_hand"); MARKS = (1, 2, 5, 10, 20, 30, 45)
+FAIVE = os.environ.get("HAND") == "faive"; SEEDS = tuple(range(101, 116 if FAIVE else 121)); METHODS = ("raw_cma", "raw_sa", "fd_ilqr", "fd_ms", "spline_ps", "spline_cma", "desat_sa", "desat_ilqr", "ms_sqp"); EXP, NAME, TAB = ("table4b", "faive", "table4b_faive_hand") if FAIVE else ("table4", "shadow", "table4_shadow_hand"); MARKS = (1, 2, 5, 10, 20, 30, 45)
 
 def setup(seed):
     import shadow_env as H, shadow_solvers as S
@@ -56,22 +56,22 @@ def solve(exp, key, seed, method, budget):
     try:
         t0 = time.time(); H, S, P, a, i, r = setup(seed); x0 = P.snaps[0].copy(); q = dict(seed=seed, method=method, start=i, v0=r.v, start_desat=H.desat_shadow(P, a)[1])
         if method == "controller": q.update(v=r.v); b = a
-        else: o = S.SOLVERS[method](P, a, budget, seed); b = o.a; x = P.roll(b); assert x.ok and x.v == o.v, (x, o.v); q.update(v=o.v, hist=o.hist, iters=o.iters, cpu_s=o.cpu_s, rollouts=o.rollouts, active=o.active, info=o.info)
+        else: o = S.SOLVERS[method](P, a, budget, seed); b = o.a; x = P.roll(b); assert x.ok and x.v == o.v, (x, o.v); q.update(v=o.v, hist=o.hist, iters=o.iters, cpu_s=o.cpu_s, rollouts=o.rollouts, sim_steps=o.sim_steps, active=o.active, info=o.info)
         q["end_desat"] = H.desat_shadow(P, b)[1]; q["physics"] = physics(P, b); np.savez_compressed(f + ".npz", a=b, v=q["v"], x0=x0); q["wall_s"] = time.time() - t0; json.dump(clean(q), open(f + ".tmp", "w")); os.replace(f + ".tmp", f + ".json"); return key, f"{H.V0 - r.v:.2f} -> {H.V0 - q['v']:.2f} deg"
     except Exception: return key, "ERROR " + traceback.format_exc()[-600:]
 def table():
-    from stats import boot, ms, write
+    from stats import boot, correct, ms, paired, rho, rho_summary, write
     V0 = 1000.; R = list(results(EXP).values()); ref = {q["seed"]: V0 - q["v"] for q in R if q["method"] == "ms_sqp"}
-    rows = [dict(seed=q["seed"], method=q["method"], controller_status=q["start"]["own"], start_tries=q["start"]["tries"], start_deg=V0 - q["v0"], rotation_deg=V0 - q["v"], iterations=q.get("iters"), cpu_s=q.get("cpu_s"), rollouts=q.get("rollouts"), active_columns=q.get("active"), fallbacks=(q.get("info") or {}).get("fallbacks"), start_dead=q["start_desat"]["dead"], end_ctrl_saturated=q["end_desat"]["ctrl_saturated"], end_force_saturated=q["end_desat"]["force_saturated"], desat_difference=max(q["start_desat"]["difference"], q["end_desat"]["difference"]), **q["physics"]) for q in R]
+    rows = [dict(seed=q["seed"], method=q["method"], controller_status=q["start"]["own"], start_tries=q["start"]["tries"], start_deg=V0 - q["v0"], rotation_deg=V0 - q["v"], iterations=q.get("iters"), cpu_s=q.get("cpu_s"), rollouts=q.get("rollouts"), sim_steps=q.get("sim_steps"), active_columns=q.get("active"), fallbacks=(q.get("info") or {}).get("fallbacks"), start_dead=q["start_desat"]["dead"], end_ctrl_saturated=q["end_desat"]["ctrl_saturated"], end_force_saturated=q["end_desat"]["force_saturated"], desat_difference=max(q["start_desat"]["difference"], q["end_desat"]["difference"]), **q["physics"], rho_positive_pct=rho(q)) for q in R]
     rows.sort(key=lambda r: (("controller", *METHODS).index(r["method"]), r["seed"])); write(f"{ROOT}/data/{TAB}_runs.csv", rows); out = []; any_ = []
     for k in ("controller", *METHODS):
         q = [r for r in rows if r["method"] == k]
         if not q: continue
         m, se = ms([r["rotation_deg"] for r in q]); g = [r["rotation_deg"] - r["start_deg"] for r in q]; gm, gs = ms(g); lo, hi = boot(g); d = [r["rotation_deg"] - ref[r["seed"]] for r in q if r["seed"] in ref]; a, b = boot(d) if d else (float("nan"),) * 2; av = lambda c: float(np.mean([r[c] for r in q])) if q[0][c] is not None else float("nan")
-        out.append(dict(method=k, seeds=len(q), success_rate=float(np.mean([r["controller_status"] == "finish" for r in q])) if k == "controller" else 1., rotation_deg=m, rotation_se=se, gain_deg=gm, gain_se=gs, gain_lo=float(lo), gain_hi=float(hi), minus_ms_sqp_deg=float(np.mean(d)) if d else float("nan"), minus_ms_sqp_lo=float(a), minus_ms_sqp_hi=float(b), seeds_better_than_ms_sqp=int(np.sum(np.array(d) > 0)), iterations=av("iterations"), rollouts=av("rollouts"), active_columns_pct=100 * av("active_columns"), ctrl_saturated_pct=100 * av("end_ctrl_saturated"), force_saturated_pct=100 * av("end_force_saturated"), end_shift_mm=av("end_shift_mm"), **{c: max(r[c] for r in q) for c in ("peak_object_speed_m_s", "peak_object_turn_rate_deg_s", "peak_joint_speed_rad_s", "deepest_penetration_mm")}))
+        out.append(dict(method=k, seeds=len(q), success_rate=float(np.mean([r["controller_status"] == "finish" for r in q])) if k == "controller" else 1., rotation_deg=m, rotation_se=se, gain_deg=gm, gain_se=gs, gain_lo=float(lo), gain_hi=float(hi), minus_ms_sqp_deg=float(np.mean(d)) if d else float("nan"), minus_ms_sqp_lo=float(a), minus_ms_sqp_hi=float(b), **paired(d, "deg"), seeds_better_than_ms_sqp=int(np.sum(np.array(d) > 0)), iterations=av("iterations"), rollouts=av("rollouts"), sim_steps=av("sim_steps"), active_columns_pct=100 * av("active_columns"), ctrl_saturated_pct=100 * av("end_ctrl_saturated"), force_saturated_pct=100 * av("end_force_saturated"), end_shift_mm=av("end_shift_mm"), **{c: max(r[c] for r in q) for c in ("peak_object_speed_m_s", "peak_object_turn_rate_deg_s", "peak_joint_speed_rad_s", "deepest_penetration_mm")}, **rho_summary(q)))
         H = [np.array(x["hist"]) for x in R if x["method"] == k and x.get("hist")]
         if H: any_ += [dict(method=k, cpu_s=t, gain_deg=x, se=y) for t in MARKS for x, y in [ms([h[0, 1] - h[h[:, 0] <= t][-1, 1] for h in H])]]
-    write(f"{ROOT}/data/{TAB}.csv", out); write(f"{ROOT}/data/{TAB}_anytime.csv", any_)
+    correct(out); write(f"{ROOT}/data/{TAB}.csv", out); write(f"{ROOT}/data/{TAB}_anytime.csv", any_)
 if __name__ == "__main__":
     c = sys.argv[1]; w = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     if c in ("anatomy", "chain"): from stats import write; os.nice(19)

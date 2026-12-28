@@ -50,7 +50,7 @@ def clip(event, seed, method, write):
         im = acc.copy(); g = ImageDraw.Draw(im)
         for j, r in enumerate(R):
             u = min(t, r.T - 1); d.qpos[:] = r.q[u]; mujoco.mj_kinematics(m, d); mujoco.mj_camlight(m, d); p = d.qpos[r.P.freeq:r.P.freeq + 3]; cam.lookat[:] = (p[0], p[1], max(p[2] - .03, .08)); ren.update_scene(d, cam, opt); x0 = j * (WID // 2 + 6); im.paste(Image.fromarray(ren.render()), (x0, 58))
-            fin = u * .005 >= r.v * .005 - .005 and t >= r.T - 1; g.rectangle((x0, 58, x0 + WID // 2 - 6, 62), fill=COL[j]); g.text((x0 + 20, 74), ("Network (PPO+ES)" if event == "roller-sprint-2m" else "Network (PPO)") if j == 0 else "DEFT-SQP (ours)", font=F(28, True), fill=INK, stroke_width=2, stroke_fill=BG)
+            fin = u * .005 >= r.v * .005 - .005 and t >= r.T - 1; g.rectangle((x0, 58, x0 + WID // 2 - 6, 62), fill=COL[j]); g.text((x0 + 20, 74), ("Network (PPO+ES)" if event == "roller-sprint-2m" else "Network (PPO)") if j == 0 else "DEFT-SQP", font=F(28, True), fill=INK, stroke_width=2, stroke_fill=BG)
             g.text((x0 + WID // 2 - 26, 74), f"{r.v * .005:.3f} s  finish" if t >= r.v else f"{t * .005:.3f} s", font=F(28, True), fill=INK, anchor="ra", stroke_width=2, stroke_fill=BG); g.rectangle((x0 + 20, 58 + VH - 26, x0 + 20 + 900, 58 + VH - 18), fill=GRID); g.rectangle((x0 + 20, 58 + VH - 26, x0 + 20 + 900 * float(np.clip(r.prog[u] / r.P.len, 0, 1)), 58 + VH - 18), fill=COL[j])
             for i, (_, k, _, _, fm) in enumerate(rows): v = getattr(r, k)[u]; g.text((1560 + 190 * j, y0 + i * h + 22), fm.format(v) if fm else text_z(v), font=F(20, True), fill=INK)
         if t < N: g.line((X(t), y0 - 4, X(t), y0 + 4 * h - 14), fill=INK2, width=1)

@@ -18,7 +18,7 @@ OUT = os.path.join(ROOT, "paper", "generated_numbers.tex")
 AUDIT = os.path.join(ROOT, "paper", "generated_numbers_audit.csv")
 
 EV = {"sprint-2m": "Sprint", "roller-sprint-2m": "Roller", "hill-climb-1m5": "Hill", "sock-heist-6m": "Heist"}
-ME = {"ppo_network": "Ppo", "start_tape": "Start", "controller": "Ctrl", "raw_cma": "Cma", "raw_sa": "Sa", "desat_sa": "DesatSa", "fd_ilqr": "Ilqr", "fd_ilqr_speed": "IlqrSpeed", "fd_ms": "FdMs", "desat_ilqr": "DesatIlqr",
+ME = {"ppo_network": "Ppo", "start_tape": "Start", "controller": "Ctrl", "raw_cma": "Cma", "raw_sa": "Sa", "desat_sa": "DesatSa", "fd_ilqr": "Ilqr", "fd_ilqr_speed": "IlqrSpeed", "fd_ms": "FdMs", "spline_ps": "SplinePs", "spline_cma": "SplineCma", "deft_then_sa": "DeftSa", "fd_ms_then_sa": "FdMsSa", "desat_ilqr": "DesatIlqr",
       "event_lp_naive": "LpNaive", "event_lp_exact": "LpExact", "ms_slp": "Slp", "ilqr_then_lp": "Hybrid", "ms_sqp": "Deft"}
 ART = {"com_finish": "Com", "upright": "Upright", "self_limit": "Self", "cylinder": "Cyl", "ramp": "Ramp"}
 TAPE = {"ppo": "Start", "fd_ilqr": "Ilqr", "bk1e-09": "BkNano", "bk1e-05": "BkTenMicro", "bk1e-04": "BkTenthMm", "bk5e-04": "BkHalfMm", "bk2e-03": "BkTwoMm"}
@@ -89,7 +89,7 @@ def table1():
     put("BmDesatDiffMax", fx(max(F(x["desat_difference"]) for x in U if x["desat_difference"] not in ("", "nan")), 1), "max", "table1_runs.csv max desat_difference")
     A = R("table1_anytime")
     for r in A:
-        if r["method"] in ("fd_ilqr", "ms_sqp", "raw_sa", "raw_cma") and F(r["cpu_s"]) in (10.0, 30.0, 60.0):
+        if r["method"] in ("fd_ilqr", "ms_sqp", "raw_sa", "raw_cma", "fd_ms", "spline_ps", "spline_cma", "deft_then_sa", "fd_ms_then_sa") and F(r["cpu_s"]) in (10.0, 30.0, 60.0):
             put("At" + EV[r["event"]] + ME[r["method"]] + CPU[F(r["cpu_s"])], fx(F(r["gain_start_pct"]), 2), r["gain_start_pct"], f"table1_anytime.csv[{r['event']},{r['method']},{r['cpu_s']}]")
 
 # ---------------------------------------------------------------------------------------------------------------- Table 2: benchmark rules
@@ -114,7 +114,7 @@ def table3():
         put(p + "TimeSe", fx(1e3 * F(r["time_se"]), 1), r["time_se"], s + " (x1000: ms)"); put(p + "Succ", fx(100 * F(r["success_rate"]), 0), r["success_rate"], s)
         if np.isfinite(F(r["rollouts"])): put(p + "Roll", it(F(r["rollouts"])), r["rollouts"], s)
     for r in R("table3_unitree_g1_anytime"):
-        if F(r["cpu_s"]) in (5.0, 10.0, 20.0, 60.0) and r["method"] in ("fd_ilqr", "fd_ilqr_speed", "ms_sqp"): put("AtGi" + ME[r["method"]] + CPU[F(r["cpu_s"])], fx(F(r["gain_start_pct"]), 1), r["gain_start_pct"], f"table3_unitree_g1_anytime.csv[{r['method']},{r['cpu_s']}]")
+        if F(r["cpu_s"]) in (5.0, 10.0, 20.0, 60.0) and r["method"] in ("fd_ilqr", "fd_ilqr_speed", "ms_sqp", "spline_ps", "spline_cma"): put("AtGi" + ME[r["method"]] + CPU[F(r["cpu_s"])], fx(F(r["gain_start_pct"]), 1), r["gain_start_pct"], f"table3_unitree_g1_anytime.csv[{r['method']},{r['cpu_s']}]")
     U = R("table3_unitree_g1_runs"); c = [F(x["cpu_s"]) for x in U if x["cpu_s"] not in ("", "nan")]; put("GiCpu", fx(np.median(c), 0), repr(float(np.median(c))), "table3_unitree_g1_runs.csv median cpu_s")
     put("GiFallbacks", it(sum(F(x["fallbacks"]) for x in U if x["fallbacks"] not in ("", "nan"))), "sum", "table3_unitree_g1_runs.csv sum fallbacks")
     put("GiDesatDiffMax", fx(max(F(x["desat_difference"]) for x in U if x["desat_difference"] not in ("", "nan")), 1), "max", "table3_unitree_g1_runs.csv max desat_difference")
@@ -159,6 +159,17 @@ def hand(tab, pre):
         f = [ro["ms_sqp"][i] - ro["fd_ms"][i] for i in sd]; put(pre + "DeftMinusFdMs", fx(np.mean(f), 0), repr(float(np.mean(f))), z + "mean(ms_sqp - fd_ms), deg")
         put(pre + "DeftMinusFdMsMedian", fx(np.median(f), 0), repr(float(np.median(f))), z + "median(ms_sqp - fd_ms), deg")
         sh = 100 * np.mean(d) / np.mean(e); put(pre + "SolverShare", fx(sh, 0), repr(float(sh)), z + "100 * mean(fd_ms - fd_ilqr) / mean(ms_sqp - fd_ilqr)")
+    if "spline_ps" in ro:
+        sd = sorted(ro["ms_sqp"]); assert sd == sorted(ro["spline_ps"]) == sorted(ro["controller"]); z = tab + "_runs.csv paired over seeds, bootstrap: "
+        d = sorted(ro["spline_ps"][i] - ro["ms_sqp"][i] for i in sd); put(pre + "SplinePsDiffMedian", fx(np.median(d), 0), repr(float(np.median(d))), z + "median(spline_ps - ms_sqp), deg")
+        t = d[:-2]; lo, hi = boot(t); m = ms(t)[0]
+        for k, v in (("", m), ("Lo", lo), ("Hi", hi)): put(pre + "SplinePsDiffTrim" + k, fx(v, 0), repr(float(v)), z + "spline_ps - ms_sqp without the two largest differences, deg")
+        g = [ro["spline_ps"][i] - ro["controller"][i] for i in sd]; put(pre + "SplinePsGainMax", fx(max(g), 0), repr(float(max(g))), z + "largest gain of spline_ps over the start gait on one seed, deg")
+        for o in sorted(ro):
+            if o in ("spline_ps", "controller", "ms_sqp"): continue
+            e = [ro["spline_ps"][i] - ro[o][i] for i in sd]; lo, hi = boot(e); m = ms(e)[0]
+            for k, v in (("", m), ("Lo", lo), ("Hi", hi)): put(pre + "SplinePsVs" + ME[o] + k, fx(v, 0), repr(float(v)), z + f"spline_ps - {o}, deg")
+        put(pre + "SplinePsGainMedian", fx(np.median(g), 0), repr(float(np.median(g))), z + "median gain of spline_ps over the start gait, deg")
     for r in R(tab + "_anytime"):
         if F(r["cpu_s"]) == 30.0 and r["method"] in ("fd_ms", "ms_sqp", "fd_ilqr"): put(pre + "At" + ME[r["method"]] + "Thirty", fx(F(r["gain_deg"]), 0), r["gain_deg"], f"{tab}_anytime.csv[{r['method']},30]")
 
@@ -297,8 +308,117 @@ def long_run():
         v = [F(x["cpu_s"]) for x in U if x["method"] == me]; put("LgEarly" + ME[me], it(sum(t < 0.98 * max(c) for t in v)), "count", f"table1_long_runs.csv {me}: runs that stopped before 98 % of the budget"); put("LgRuns" + ME[me], it(len(v)), "count", f"table1_long_runs.csv {me}: runs")
     return True
 
+# ---------------------------------------------------------------------------------------------------------------- tests, equal physics steps, tuning, speed of the servers
+def pv(p):
+    """p value, two significant digits; 20,000 draws give no smaller value than 5e-5"""
+    return "n/a" if not np.isfinite(p) else fx(p, 2) if p >= .1 else sig(p, 2) if p >= 1e-3 else sci(p, 1)
+
+def star(p):
+    """mark of a difference with a Holm-adjusted p value below 0.05"""
+    return "\\ensuremath{^{\\ast}}" if np.isfinite(p) and p < .05 else ""
+
+def tests():
+    for tab, pre in (("table1_benchmark", "Bm"), ("table1_long", "Lg"), ("table3_unitree_g1", "Gi"), ("table4_shadow_hand", "Sh"), ("table4b_faive_hand", "Fa")):
+        n = 0
+        for r in R(tab):
+            if not np.isfinite(F(r["p_raw"])): continue
+            p = pre + (EV[r["event"]] if "event" in r else "") + ME[r["method"]]; s = f"{tab}.csv[{r.get('event', '')},{r['method']}]"; k = "minus_ms_sqp_median_ms" if "minus_ms_sqp_median_ms" in r else "minus_ms_sqp_median_deg"; n += 1
+            put(p + "PairedMedian", fx(F(r[k]), 1), r[k], s); put(p + "PRaw", pv(F(r["p_raw"])), r["p_raw"], s); put(p + "PHolm", pv(F(r["p_holm"])), r["p_holm"], s); put(p + "Star", star(F(r["p_holm"])), r["p_holm"], s + " star: p_holm < 0.05")
+            if np.isfinite(F(r["sim_steps"])): put(p + "MSteps", fx(F(r["sim_steps"]) / 1e6, 2), r["sim_steps"], s + " / 1e6")
+        put(pre + "TestFamily", it(n), n, tab + ".csv comparisons with ms_sqp in one Holm family")
+    T = R("holm_primary_controls"); src = "holm_primary_controls.csv"; put("HpTests", it(len(T)), len(T), src + " rows"); put("HpSignificant", it(sum(int(r["significant_05"]) for r in T)), "count", src + " p_holm < 0.05")
+    put("HpSignificantBetter", it(sum(int(r["significant_05"]) and F(r["advantage_mean"]) > 0 for r in T)), "count", src + " p_holm < 0.05 and ms_sqp better"); put("HpSignificantWorse", it(sum(int(r["significant_05"]) and F(r["advantage_mean"]) < 0 for r in T)), "count", src + " p_holm < 0.05 and ms_sqp worse")
+    for r in T:
+        p = "Hp" + {**EV, "g1": "Gi", "shadow": "Sh", "faive": "Fa"}[r["task"]]; s = f"{src}[{r['task']}] positive = ms_sqp better"; d = 1 if r["unit"] == "ms" else 0
+        for k, q in (("Adv", "advantage_mean"), ("AdvLo", "advantage_lo"), ("AdvHi", "advantage_hi"), ("AdvMedian", "advantage_median")): put(p + k, fx(F(r[q]), d), r[q], s)
+        put(p + "Better", it(F(r["seeds_better"])), r["seeds_better"], s); put(p + "Worse", it(F(r["seeds_worse"])), r["seeds_worse"], s); put(p + "PRaw", pv(F(r["p_raw"])), r["p_raw"], s); put(p + "PHolm", pv(F(r["p_holm"])), r["p_holm"], s); put(p + "Star", star(F(r["p_holm"])), r["p_holm"], s); put(p + "Seeds", it(F(r["seeds"])), r["seeds"], s)
+    for r in R("hybrid_comparison"):
+        p = "Hy" + ("Long" if r["table"] == "table1_long" else "") + EV[r["task"]]; s = f"hybrid_comparison.csv[{r['table']},{r['task']}] fd_ms_then_sa - deft_then_sa, ms"
+        for k, q in (("Diff", "_ms"), ("DiffLo", "_lo"), ("DiffHi", "_hi"), ("DiffMedian", "_median_ms")): q = "fd_ms_then_sa_minus_deft_then_sa" + q; put(p + k, fx(F(r[q]), 1), r[q], s)
+        put(p + "PRaw", pv(F(r["p_raw"])), r["p_raw"], s); put(p + "PHolm", pv(F(r["p_holm"])), r["p_holm"], s); put(p + "Star", star(F(r["p_holm"])), r["p_holm"], s); put(p + "FdSlower", it(F(r["seeds_fd_slower"])), r["seeds_fd_slower"], s); put(p + "FdFaster", it(F(r["seeds_fd_faster"])), r["seeds_fd_faster"], s)
+    H = R("hybrid_comparison"); src = "hybrid_comparison.csv"
+    for t, n in (("table1", ""), ("table1_long", "Long")):
+        Q = [r for r in H if r["table"] == t]; put("Hy" + n + "Tests", it(len(Q)), len(Q), src + f"[{t}] rows"); put("Hy" + n + "Significant", it(sum(F(r["p_holm"]) < .05 and F(r["fd_ms_then_sa_minus_deft_then_sa_ms"]) < 0 for r in Q)), "count", src + f"[{t}] p_holm < 0.05 and fd_ms_then_sa faster")
+        put("Hy" + n + "Nominal", it(sum(F(r["fd_ms_then_sa_minus_deft_then_sa_ms"]) < 0 for r in Q)), "count", src + f"[{t}] fd_ms_then_sa faster in the mean"); v = [-F(r["fd_ms_then_sa_minus_deft_then_sa_ms"]) for r in Q]; put("Hy" + n + "LeadMin", fx(min(v), 0), repr(min(v)), src + f"[{t}] smallest mean lead of fd_ms_then_sa, ms"); put("Hy" + n + "LeadMax", fx(max(v), 0), repr(max(v)), src + f"[{t}] largest mean lead of fd_ms_then_sa, ms")
+        v = max(F(r["p_holm"]) for r in Q); put("Hy" + n + "PHolmMax", pv(v), repr(v), src + f"[{t}] largest p_holm")
+    n = sum(len(R(t + "_runs")) for t in ("table1", "table1_long", "table3_unitree_g1", "table4_shadow_hand", "table4b_faive_hand")); put("AllRuns", it(n), n, "rows of the five *_runs.csv files (tapes, including the start gaits of the G1 and the hands)")
+    c = sum(r["method"] == "controller" for t in ("table1", "table1_long", "table3_unitree_g1", "table4_shadow_hand", "table4b_faive_hand") for r in R(t + "_runs")); put("AllStartRuns", it(c), c, "rows with method controller in the five *_runs.csv files (stored start gaits, no optimiser)"); put("AllOptRuns", it(n - c), n - c, "AllRuns - AllStartRuns: optimiser runs")
+    for t, pre in (("table1_benchmark", "Bm"), ("table1_long", "Lg"), ("table3_unitree_g1", "Gi"), ("table4_shadow_hand", "Sh"), ("table4b_faive_hand", "Fa")):
+        for r in R(t):
+            if r["method"] != "ms_sqp": continue
+            p = pre + (EV[r["event"]] if "event" in r else "") + "DeftRho"; s = f"{t}.csv[{r.get('event', '')},ms_sqp] accepted steps with rho > 0"
+            for k, q in (("Pct", "rho_positive_pct"), ("Se", "rho_positive_se"), ("Median", "rho_positive_median")): put(p + k, fx(F(r[q]), 1), r[q], s + ": " + {"Pct": "mean over the seeds (%)", "Se": "standard error", "Median": "median over the seeds (%)"}[k])
+
+def equal_work():
+    """Ew...Time: difference at equal CPU time. Ew...Work: at an equal number of executed physics steps (counted, no rescaling)"""
+    T = R("equal_sim_work"); src = "equal_sim_work.csv"; W = {("table3_ppo", "g1"): "Gi", ("table4", "shadow"): "Sh", ("table4b", "faive"): "Fa"}; G = {}
+    for e, n in EV.items(): W["table1", e] = n; W["table1_long", e] = "Long" + n
+    for r in T:
+        d = 1 if r["unit"] == "ms" else 0; p = "Ew" + W[r["experiment"], r["task"]] + ME[r["method"]] + "Vs" + ME[r["minus"]]; s = f"{src}[{r['experiment']},{r['task']},{r['method']},{r['minus']}]"; G[r["experiment"], r["task"], r["method"], r["minus"]] = r
+        for k, q in (("Time", "equal_time"), ("Work", "equal_work")):
+            put(p + k, fx(F(r[q]), d), r[q], s + " " + q); put(p + k + "Lo", fx(F(r[q + "_lo"]), d), r[q + "_lo"], s); put(p + k + "Hi", fx(F(r[q + "_hi"]), d), r[q + "_hi"], s)
+            put(p + k + "Better", it(F(r[q + "_better"])), r[q + "_better"], s); put(p + k + "Median", fx(F(r[q + "_median"]), d), r[q + "_median"], s); put(p + k + "P", pv(F(r[q + "_p"])), r[q + "_p"], s)
+            if r["minus"] == "ms_sqp": put(p + k + "PHolm", pv(F(r[q + "_p_holm"])), r[q + "_p_holm"], s + " Holm over the comparisons with ms_sqp of the experiment"); put(p + k + "Star", star(F(r[q + "_p_holm"])), r[q + "_p_holm"], s)
+        put(p + "Seeds", it(F(r["seeds"])), r["seeds"], s); put(p + "MSteps", fx(F(r["million_steps"]), 2), r["million_steps"], s); put(p + "StepsRatio", fx(F(r["steps_ratio"]), 2), r["steps_ratio"], s + " median over seeds")
+    # speed of the servers: ms_sqp repeated inside the same block (x100: %)
+    L = R("load_check_hf"); src = "load_check_hf.csv"; g = {(r["experiment"], r["task"]): 100 * F(r["ratio_median"]) for r in L}; duck = [g["table1", e] for e in EV]
+    put("EwDuckSpeedLo", fx(min(duck), 0), repr(min(duck)), src + " table1: smallest ratio_median (x100)"); put("EwDuckSpeedHi", fx(max(duck), 0), repr(max(duck)), src + " table1: largest ratio_median (x100)")
+    for e, t, n in (("table3_ppo", "g1", "Gi"), ("table4", "shadow", "Sh"), ("table4b", "faive", "Fa")): put("Ew" + n + "Speed", fx(g[e, t], 0), repr(g[e, t]), src + f" {e}: ratio_median (x100)")
+    n = sum(int(r["pairs"]) for r in L); m = sum(int(r["pairs"]) * F(r["ratio_mean"]) for r in L) / n; put("LcRuns", it(n), n, src + " repeated runs"); put("LcMean", fx(m, 3), repr(m), src + " mean ratio over all pairs"); v = max(F(r["ratio_sd"]) for r in L); put("LcSdMax", fx(v, 3), repr(v), src + " largest ratio_sd")
+    zero = lambda lo, hi: F(lo) <= 0 <= F(hi); C = [("table1", e, "fd_ms") for e in EV] + [("table3_ppo", "g1", "fd_ilqr_speed"), ("table4", "shadow", "fd_ms"), ("table4b", "faive", "fd_ms")]; tm, wk = ([zero(G[e, t, c, "ms_sqp"][k + "_lo"], G[e, t, c, "ms_sqp"][k + "_hi"]) for e, t, c in C] for k in ("equal_time", "equal_work"))
+    # primary family at an equal number of physics steps: Holm over the seven controls, sign as in holm_primary_controls.csv (positive = ms_sqp better)
+    from stats import holm
+    Q = [G[e, t, c, "ms_sqp"] for e, t, c in C]; ph = holm([F(r["equal_work_p"]) for r in Q]); z = "equal_sim_work.csv, same-solver control, equal physics steps, positive = ms_sqp better: "
+    for (e, t, c), r, q in zip(C, Q, ph):
+        p = "Hp" + W[e, t]; sg = 1 if r["unit"] == "ms" else -1; d = 1 if r["unit"] == "ms" else 0; a, lo, hi = sg * F(r["equal_work"]), *sorted((sg * F(r["equal_work_lo"]), sg * F(r["equal_work_hi"])))
+        put(p + "AdvWork", fx(a, d), repr(a), z + t); put(p + "AdvWorkLo", fx(lo, d), repr(lo), z + t); put(p + "AdvWorkHi", fx(hi, d), repr(hi), z + t); put(p + "WorkPRaw", pv(F(r["equal_work_p"])), r["equal_work_p"], z + t); put(p + "WorkPHolm", pv(float(q)), repr(float(q)), z + t + ", Holm over the seven controls"); put(p + "WorkStar", star(float(q)), repr(float(q)), z + t)
+        put(p + "StepsRatio", fx(F(r["steps_ratio"]), 2), r["steps_ratio"], z + t + ": physics steps of the control / of ms_sqp, median over seeds")
+    put("HpWorkSignificant", it(sum(q < .05 for q in ph)), "count", z + "p_holm < 0.05"); v = [F(r["steps_ratio"]) for r in Q]; put("CtlStepsLo", fx(min(v), 1), repr(min(v)), z + "smallest steps_ratio"); put("CtlStepsHi", fx(max(v), 1), repr(max(v)), z + "largest steps_ratio")
+    # how often a method is ahead of ms_sqp with p_holm < 0.05, over the seven benchmarks (Holm per experiment)
+    B = [("table1", e) for e in EV] + [("table3_ppo", "g1"), ("table4", "shadow"), ("table4b", "faive")]
+    for m in ("raw_cma", "raw_sa", "desat_sa", "spline_ps", "spline_cma", "fd_ilqr"):
+        for k, n in (("equal_time", "Time"), ("equal_work", "Work")):
+            c = sum(F(G[e, t, m, "ms_sqp"][k + "_p_holm"]) < .05 and (F(G[e, t, m, "ms_sqp"][k]) < 0) == (G[e, t, m, "ms_sqp"]["unit"] == "ms") for e, t in B); put("Cnt" + ME[m] + n, it(c), c, f"equal_sim_work.csv: benchmarks on which {m} is ahead of ms_sqp with p_holm < 0.05, {k}")
+    md = [100 * F(r["ratio_median"]) for r in L]; put("LcMedianLo", fx(min(md), 0), repr(min(md)), src + " smallest ratio_median (x100)"); put("LcMedianHi", fx(max(md), 0), repr(max(md)), src + " largest ratio_median (x100)"); put("LcMin", fx(min(F(r["ratio_min"]) for r in L), 2), "min", src + " smallest ratio"); put("LcMax", fx(max(F(r["ratio_max"]) for r in L), 2), "max", src + " largest ratio")
+    z = "same-solver control minus ms_sqp (equal_sim_work.csv): "; put("CtlTasks", it(len(tm)), len(tm), z + "benchmarks"); put("CtlOpenTime", it(sum(tm)), sum(tm), z + "intervals that contain zero at equal CPU time"); put("CtlOpenWork", it(sum(wk)), sum(wk), z + "intervals that contain zero at equal physics steps")
+
+def tuning():
+    import json
+    S = R("baseline_tuning"); src = "baseline_tuning.csv"; put("TuMethods", it(len({r["method"] for r in S})), "count", src + " methods")
+    for m in dict.fromkeys(r["method"] for r in S):
+        Q = [r for r in S if r["method"] == m]; b, = [r for r in Q if r["chosen"] == "1"]; o = json.loads(b["options"]); p = "Tu" + ME[m]; put(p + "Settings", it(len(Q)), len(Q), src + f"[{m}] rows"); put(p + "Score", fx(F(b["score"]), 3), b["score"], src + f"[{m}] chosen")
+        d, = [r for r in Q if r["stage"] == "1" and r["default"] == "1"]; put(p + "DefaultScore", fx(F(d["score"]), 3), d["score"], src + f"[{m}] default")
+        if m == "spline_ps": put("SpSettings", it(len(Q)), len(Q), src + " rows"); put("SpDevSeeds", it(F(b["seeds"])), b["seeds"], src); put("SpBenchmarks", "7", 7, src + " benchmark columns")
+        if "windows" in o: put(p + "Windows", "/".join(str(x) for x in o["windows"]), o["windows"], src + f"[{m}] chosen windows")
+        put(p + "DevSeeds", it(F(b["seeds"])), b["seeds"], src + f"[{m}] seeds")
+        put(p + "GiDefault", fx(F(d["g1"]), 1), d["g1"], src + f"[{m}] default setting, G1, mean gain over the development seeds (%)"); put(p + "GiChosen", fx(F(b["g1"]), 1), b["g1"], src + f"[{m}] chosen setting, G1, mean gain over the development seeds (%)")
+        for k, n in (("mu0", "MuZero"), ("R", "InputR"), ("box", "Box"), ("clip", "Clip")):
+            if k in o: put(p + n, f"{o[k]:.6f}".rstrip("0").rstrip("."), o[k], src + f"[{m}] chosen {k}")
+        for k, n, q in (("every", "Knot", 0), ("lam", "Cand", 0), ("sigma0", "Sigma", 2), ("stall", "Stall", 0), ("anneal", "Anneal", 1), ("rounds", "Rounds", 0), ("block", "Block", 0), ("cool", "Cool", 3)):
+            if k in o: put(p + n, fx(o[k], 1 if m == "spline_ps" and k == "sigma0" else q), o[k], src + f"[{m}] chosen {k}")
+            if k in o and m == "spline_ps" and n in ("Knot", "Cand", "Sigma"): put("Sp" + n, fx(o[k], 1 if k == "sigma0" else 0), o[k], src + f"[{m}] chosen {k}")
+
+def server_load():
+    """disturbed runs (wall time / CPU time > 1.05) and the primary and hybrid comparisons without them; post hoc, uncorrected"""
+    L = R("server_load"); src = "server_load.csv"; g = {"table1": "Bm", "table1_long": "Lg", "table3_unitree_g1": "Gi", "table4_shadow_hand": "Sh", "table4b_faive_hand": "Fa"}
+    for t, pre in g.items():
+        Q = [r for r in L if r["table"] == t]; n, d = sum(int(r["runs"]) for r in Q), sum(int(r["disturbed"]) for r in Q); v = [100 * int(r["disturbed"]) / int(r["runs"]) for r in Q]
+        put("Ld" + pre + "Pct", fx(100 * d / n, 0), repr(100 * d / n), src + f"[{t}] disturbed runs (%)"); put("Ld" + pre + "PctMin", fx(min(v), 0), repr(min(v)), src + f"[{t}] smallest share of one method (%)"); put("Ld" + pre + "PctMax", fx(max(v), 0), repr(max(v)), src + f"[{t}] largest share of one method (%)")
+    n, d = sum(int(r["runs"]) for r in L), sum(int(r["disturbed"]) for r in L); put("LdRuns", it(n), n, src + " optimiser runs"); put("LdDisturbed", it(d), d, src + " disturbed runs")
+    for r in R("server_load_sensitivity"):
+        p = ("Hp" if r["family"] == "primary" else "Hy" + ("Long" if r["table"] == "table1_long" else "")) + {**EV, "g1": "Gi", "shadow": "Sh", "faive": "Fa"}[r["task"]] + "Calm"; w = 0 if r["family"] == "hybrid" else 1; d = 1 if r["unit"] == "ms" else 0
+        s = f"server_load_sensitivity.csv[{r['family']},{r['table']},{r['task']}] undisturbed pairs, " + ("positive = ms_sqp better" if w == 1 else "same sign as Hy...Diff: negative = fd_ms_then_sa faster")
+        k = "Adv" if w == 1 else "Diff"; put(p + k, fx(F(r["calm_advantage_mean"]), d), r["calm_advantage_mean"], s); put(p + k + "Lo", fx(F(r["calm_advantage_lo"]), d), r["calm_advantage_lo"], s); put(p + k + "Hi", fx(F(r["calm_advantage_hi"]), d), r["calm_advantage_hi"], s)
+        put(p + "Seeds", it(F(r["calm_seeds"])), r["calm_seeds"], s); put(p + "PRaw", pv(F(r["calm_p_raw"])), r["calm_p_raw"], s)
+
 def export():
-    table1(); table2(); table3(); hand("table4_shadow_hand", "Sh"); hand("table4b_faive_hand", "Fa"); confusion(); anatomy(); chain(); timestep(); robustness(); lg = long_run()
+    table1(); table2(); table3(); hand("table4_shadow_hand", "Sh"); hand("table4b_faive_hand", "Fa"); confusion(); anatomy(); chain(); timestep(); robustness(); lg = long_run(); tests(); equal_work(); tuning(); server_load()
+    for k in [k for k in M if k.endswith("PHolm")]:   # a p value at the floor of the permutation test (1/20,000 = 5e-5) is an upper bound: "<=" in place of "="
+        sib = next((x for x in (k[:-5] + "PRaw", k[:-5] + "P") if x in M), None)
+        if sib is None: continue
+        try: fl = float(M[sib][1]) <= 5.0001e-5
+        except (TypeError, ValueError): continue
+        put(k + "Rel", "\\le" if fl else "=", M[sib][1], f"relation sign for {k}: <= if the raw p value {sib} is at the floor 5e-5 of the 20,000 draws"); put(k + "Le", "\\ensuremath{\\le}" if fl else "", M[sib][1], f"<= mark for {k} in table cells")
     L = ["% GENERATED by scripts/export_latex_macros.py from data/*.csv. Do not edit. Sources: generated_numbers_audit.csv", "\\newif\\iflongrun\\longrun" + ("true" if lg else "false")]
     L += [f"\\newcommand{{\\{k}}}{{{v[0]}}}" for k, v in M.items()]
     A = [("macro", "printed", "raw", "source")] + [(k, v[0], v[1], v[2]) for k, v in M.items()]

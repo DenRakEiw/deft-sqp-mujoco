@@ -1,0 +1,1 @@
+{"model": "AMD EPYC 7R13 Processor", "family": "25", "model_no": "1", "mhz": "3593.014", "avx512": false, "cpus": 64, "cores": 32, "quota": "800000 100000", "load": "18.30", "phase": "long", "shard": 2, "workers": 8, "blas": "Haswell"}
